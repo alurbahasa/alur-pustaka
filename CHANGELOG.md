@@ -11,6 +11,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 ### Added
 
 - Kerangka paket `gui`.
+- Modul `gui.dasar`: tabel handle, antrean peristiwa, skala DPI.
 
 
 ## [0.0.0] - 2026-11-09

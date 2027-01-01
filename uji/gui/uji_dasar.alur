@@ -1,0 +1,54 @@
+# Uji `gui.dasar`.
+impor gui.dasar sebagai d
+impor opsi
+
+uji "dasar: handle basi ditolak sesudah slot dipakai ulang"
+    var k = d.baru()
+    var a = d.daftarkan(k, 100, 0, d.JenisObjek.Jendela)
+    pastikan(a != 0 dan d.handle_dari(k, 100, salah) == a, "daftar")
+    d.hapus(k, a)
+    var b = d.daftarkan(k, 200, 0, d.JenisObjek.Jendela)
+    pastikan(a != b, "generasi")
+    pastikan(tidak opsi.punya(d.cari(k, a)), "basi")
+    pastikan(opsi.buka(d.cari(k, b)).natif == 200, "baru")
+    pastikan(tidak opsi.punya(d.cari(k, 0)) dan tidak opsi.punya(d.cari(k, -1)), "tidak sah")
+    d.lepas(k)
+selesai
+
+uji "dasar: hapus jendela membebaskan turunan dan peristiwanya"
+    var k = d.baru()
+    var j = d.daftarkan(k, 1, 0, d.JenisObjek.Jendela)
+    var m = d.daftarkan(k, 2, j, d.JenisObjek.Menu)
+    var b = d.daftarkan(k, 1, m, d.JenisObjek.ButirMenu)
+    pastikan(d.handle_dari(k, 1, benar) == b dan d.handle_dari(k, 1, salah) == j, "ruang id")
+    d.antre(k, d.Peristiwa(jenis_peristiwa: d.JenisPeristiwa.MenuDipilih, sumber: b))
+    d.hapus(k, j)
+    pastikan(tidak opsi.punya(d.cari(k, m)) dan tidak opsi.punya(d.cari(k, b)), "turunan")
+    pastikan(tidak opsi.punya(d.ambil_peristiwa(k)), "peristiwa")
+    d.lepas(k)
+selesai
+
+uji "dasar: tabel tumbuh melewati 255"
+    var k = d.baru()
+    var akhir = 0
+    untuk i dalam 0 .. 1000 lakukan
+        akhir = d.daftarkan(k, i + 1, 0, d.JenisObjek.Label)
+    selesai
+    pastikan(opsi.buka(d.cari(k, akhir)).natif == 1000, "isi")
+    d.lepas(k)
+selesai
+
+uji "dasar: antrean berurutan dan detak digabung"
+    var k = d.baru()
+    d.antre(k, d.Peristiwa(jenis_peristiwa: d.JenisPeristiwa.Detak, sumber: 5))
+    d.antre(k, d.Peristiwa(jenis_peristiwa: d.JenisPeristiwa.UkuranBerubah, sumber: 5))
+    d.antre(k, d.Peristiwa(jenis_peristiwa: d.JenisPeristiwa.Detak, sumber: 5))
+    pastikan(opsi.buka(d.ambil_peristiwa(k)).sumber == 5, "detak")
+    pastikan(opsi.punya(d.ambil_peristiwa(k)), "ukuran")
+    pastikan(tidak opsi.punya(d.ambil_peristiwa(k)), "kosong")
+    d.lepas(k)
+selesai
+
+uji "dasar: skala DPI"
+    pastikan(d.skala(100, 96) == 100 dan d.skala(100, 144) == 150 dan d.skala(-3, 144) == -5, "skala")
+selesai

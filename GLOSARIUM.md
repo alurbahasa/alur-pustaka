@@ -5,4 +5,8 @@
 | `gui` | paket antarmuka jendela |
 | `windows` | kode khusus Windows |
 | `api` | tipe dan tetapan OS |
+| `dasar` | keadaan GUI bersama |
+| `Keadaan` | tabel handle dan antrean satu aplikasi |
+| `Slot` | satu entri tabel handle |
+| `Peristiwa` | kejadian dari jendela atau kontrol |
 | `Titik` | posisi x, y |

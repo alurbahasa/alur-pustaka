@@ -3,7 +3,7 @@ name: gui
 on:
   push:
     branches: [main]
-    paths: &jalur ['gui/**', '.github/workflows/gui.yml']
+    paths: &jalur ['gui/**', 'uji/**', '.github/workflows/gui.yml']
   pull_request:
     paths: *jalur
   workflow_dispatch:
@@ -35,3 +35,5 @@ jobs:
           PATH="$(cygpath -u "$RUNNER_TEMP")/$d:$PATH" mingw32-make bangun
       - name: bangun paket gui
         run: alur/bangun/alur.exe paket gui --pustaka-standar alur/pustaka -o "$RUNNER_TEMP/gui"
+      - name: uji paket gui
+        run: alur/bangun/alur.exe uji uji/gui/uji_dasar.alur --pustaka-standar alur/pustaka
