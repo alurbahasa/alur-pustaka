@@ -1,0 +1,43 @@
+# Klik tombol lalu ambil peristiwanya.
+impor gui.dasar sebagai d
+impor gui.windows.jendela sebagai jd
+impor gui.windows.kontrol sebagai kt
+impor konsol sebagai ks
+impor opsi
+impor teks.pembangun sebagai bgn
+
+luar "user32.dll"
+    fungsi SendMessageW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat
+selesai
+
+fungsi utama()
+    var k = jd.baru()
+    var j = jd.jendela(k, "tolok", 0, 0, 400, 300)
+    var tb = kt.tombol(k, j, "ok", 0, 0, 80, 24)
+    var h = opsi.buka(d.cari(k, tb)).natif
+    var total = 0
+    untuk i dalam 0 .. 5000 lakukan
+        tidak_aman
+            # BM_CLICK = 245.
+            SendMessageW(h, 245, 0, 0)
+        selesai
+        var klik = salah
+        selama tidak klik lakukan
+            cocokkan jd.tunggu(k).jenis_peristiwa
+                kasus d.JenisPeristiwa.Diklik maka
+                    klik = benar
+                kasus _ maka
+                    lanjut
+            selesai
+        selesai
+        total = total + 1
+    selesai
+    jd.lepas(k)
+    var p = bgn.baru()
+    bgn.tambah_bulat(&p, total)
+    bgn.tambah(&p, "\n")
+    jika ks.tulis(ks.keluar(), bgn.hasil(p)) galat _ maka
+    lainnya
+    selesai
+    bgn.lepas(p)
+selesai

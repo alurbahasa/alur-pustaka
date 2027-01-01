@@ -1,0 +1,125 @@
+# Pengukur tolok ukur: `ukur <alur> <pustaka> <folder_keluaran>`.
+# Keluaran TSV `program metrik nilai`; waktu dalam mikrodetik.
+impor berkas sebagai bk
+impor konsol sebagai ks
+impor proses sebagai pr ambil HasilProses
+impor teks sebagai tk ambil TeksMilik
+impor teks.pembangun sebagai bgn
+impor urut
+impor waktu sebagai wk
+
+fungsi sambung(a: teks, b: teks, c: teks): TeksMilik
+    var p = bgn.baru()
+    bgn.tambah(&p, a)
+    bgn.tambah(&p, b)
+    bgn.tambah(&p, c)
+    var t = bgn.ke_teks(p)
+    bgn.lepas(p)
+    kembalikan t
+selesai
+
+fungsi cetak(a: ks.Aliran, s: teks)
+    jika ks.tulis(a, s) galat _ maka
+    lainnya
+    selesai
+selesai
+
+fungsi gagal(pesan: teks, rincian: teks)
+    var t = sambung(pesan, ": ", rincian)
+    cetak(ks.galat_keluar(), tk.lihat(t))
+    cetak(ks.galat_keluar(), "\n")
+    pr.keluar(1)
+selesai
+
+fungsi catat(program: teks, metrik: teks, nilai: bulat)
+    var p = bgn.baru()
+    bgn.tambah(&p, program)
+    bgn.tambah(&p, "\t")
+    bgn.tambah(&p, metrik)
+    bgn.tambah(&p, "\t")
+    bgn.tambah_bulat(&p, nilai)
+    bgn.tambah(&p, "\n")
+    cetak(ks.keluar(), bgn.hasil(p))
+    bgn.lepas(p)
+selesai
+
+# Menjalankan sekali; kode keluar bukan 0 = gagal.
+fungsi jalan(program: teks, argumen: []teks): HasilProses
+    var hasil = HasilProses(kode: 0, keluaran: sambung("", "", ""), puncak_memori: 0)
+    jika pr.jalankan_tangkap(program, argumen) galat _ maka
+        gagal("tidak dapat menjalankan", program)
+    lainnya h
+        jika h.kode != 0 maka
+            gagal("kode keluar bukan 0", program)
+        selesai
+        tk.lepas(hasil.keluaran)
+        hasil = h
+    selesai
+    kembalikan hasil
+selesai
+
+fungsi kurang(a: bulat, b: bulat): boolan
+    kembalikan a < b
+selesai
+
+# Median 5 kali jalan; keluaran wajib `harapan`.
+fungsi ukur_jalan(nama: teks, biner: teks, harapan: teks)
+    var tanpa = irisan(alokasi<teks>(1), 1)[0:0]
+    var lama = irisan(alokasi<bulat>(5), 5)
+    var puncak = irisan(alokasi<bulat>(5), 5)
+    untuk i dalam 0 .. 5 lakukan
+        var awal = wk.monoton()
+        var h = jalan(biner, tanpa)
+        lama[i] = (wk.monoton() - awal) / 1000
+        puncak[i] = h.puncak_memori
+        jika tk.banding(tk.pangkas(tk.lihat(h.keluaran)), harapan) != 0 maka
+            gagal("keluaran berbeda", biner)
+        selesai
+        tk.lepas(h.keluaran)
+    selesai
+    urut.urut<bulat>(lama, kurang)
+    urut.urut<bulat>(puncak, kurang)
+    catat(nama, "jalan", lama[2])
+    # Terurut: sampel terkecil 0 = tak tersedia.
+    jika puncak[0] > 0 maka
+        catat(nama, "memori", puncak[2])
+    selesai
+selesai
+
+fungsi ukur(alur: teks, pustaka: teks, folder: teks, nama: teks, harapan: teks)
+    var dasar = sambung(folder, "/", nama)
+    var biner = sambung(tk.lihat(dasar), "", ".exe")
+    var sumber = sambung("uji/tolok/", nama, ".alur")
+    var a = irisan(alokasi<teks>(8), 8)
+    a[0] = "bangun"
+    a[1] = tk.lihat(sumber)
+    a[2] = "--pustaka-standar"
+    a[3] = pustaka
+    a[4] = "-o"
+    a[5] = tk.lihat(biner)
+    a[6] = "--profil"
+    a[7] = "rilis"
+    var awal = wk.monoton()
+    var h = jalan(alur, a)
+    catat(nama, "kompilasi", (wk.monoton() - awal) / 1000)
+    tk.lepas(h.keluaran)
+    ukur_jalan(nama, tk.lihat(biner), harapan)
+    jika bk.info(tk.lihat(biner)) galat _ maka
+        gagal("berkas tak ada", tk.lihat(biner))
+    lainnya i
+        catat(nama, "ukuran", i.ukuran)
+    selesai
+    tk.lepas(dasar)
+    tk.lepas(biner)
+    tk.lepas(sumber)
+selesai
+
+fungsi utama()
+    var v = pr.argumen()
+    jika panjang(v) != 4 maka
+        gagal("pakai", "ukur <alur> <pustaka> <folder_keluaran>")
+    selesai
+    ukur(v[1], v[2], v[3], "halo", "ok")
+    ukur(v[1], v[2], v[3], "kontrol", "280000")
+    ukur(v[1], v[2], v[3], "peristiwa", "5000")
+selesai

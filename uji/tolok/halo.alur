@@ -1,0 +1,11 @@
+# Ukuran biner minimum: aplikasi tanpa jendela.
+impor gui.windows.jendela sebagai jd
+impor konsol sebagai ks
+
+fungsi utama()
+    var k = jd.baru()
+    jd.lepas(k)
+    jika ks.tulis(ks.keluar(), "ok\n") galat _ maka
+    lainnya
+    selesai
+selesai

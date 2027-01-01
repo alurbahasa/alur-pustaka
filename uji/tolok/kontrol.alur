@@ -1,0 +1,38 @@
+# Buat kontrol, isi dan baca daftar, ganti dan baca teks.
+impor gui.windows.jendela sebagai jd
+impor gui.windows.kontrol sebagai kt
+impor konsol sebagai ks
+impor teks sebagai tk
+impor teks.pembangun sebagai bgn
+
+fungsi utama()
+    var k = jd.baru()
+    var j = jd.jendela(k, "tolok", 0, 0, 400, 300)
+    untuk i dalam 0 .. 200 lakukan
+        kt.label(k, j, "label", 0, 0, 100, 20)
+        kt.tombol(k, j, "tombol", 0, 20, 80, 24)
+    selesai
+    var d = kt.daftar(k, j, 0, 60, 200, 100)
+    var m = kt.masukan(k, j, "", 0, 170, 200, 24)
+    var total = 0
+    untuk i dalam 0 .. 5000 lakukan
+        kt.butir_tambah(k, d, "butir daftar")
+        var t = kt.butir_teks(k, d, i + 1)
+        total = total + panjang(tk.lihat(t))
+        tk.lepas(t)
+    selesai
+    untuk i dalam 0 .. 20000 lakukan
+        kt.teks_atur(k, m, "isi masukan")
+        var t = kt.teks_ambil(k, m)
+        total = total + panjang(tk.lihat(t))
+        tk.lepas(t)
+    selesai
+    jd.lepas(k)
+    var p = bgn.baru()
+    bgn.tambah_bulat(&p, total)
+    bgn.tambah(&p, "\n")
+    jika ks.tulis(ks.keluar(), bgn.hasil(p)) galat _ maka
+    lainnya
+    selesai
+    bgn.lepas(p)
+selesai
