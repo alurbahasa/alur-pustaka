@@ -184,6 +184,55 @@ ekspor fungsi posisi(h: bulat, x: bulat32, y: bulat32, l: bulat32, t: bulat32, b
     selesai
 selesai
 
+# Kontrol anak beserta id, rekaman rect logis, dan font jendela; 0 bila OS gagal.
+ekspor fungsi buat_anak(
+    induk: bulat,
+    gaya_ex: bulat,
+    kelas: *byte,
+    isi: *byte,
+    gaya: bulat,
+    x: bulat,
+    y: bulat,
+    l: bulat,
+    t: bulat,
+): bulat
+    var r = rekaman_jendela(induk)
+    var id = 0
+    var dpi = 0
+    tidak_aman
+        # Id 1 dan 2 milik IDOK dan IDCANCEL.
+        id = 100 + r.kontrol_dibuat
+        dpi = r.dpi
+    selesai
+    var h = buat_native(
+        gaya_ex,
+        kelas,
+        isi,
+        gaya,
+        piksel(x, dpi),
+        piksel(y, dpi),
+        piksel(l, dpi),
+        piksel(t, dpi),
+        induk,
+        id,
+    )
+    jika h == 0 maka
+        kembalikan 0
+    selesai
+    tidak_aman
+        r.kontrol_dibuat = r.kontrol_dibuat + 1
+        var q = alokasi<RekamanKontrol>(1)
+        q.x = x
+        q.y = y
+        q.lebar = l
+        q.tinggi = t
+        q.tetap_font = salah
+        pasang_rekaman(h, penunjuk_ke<byte>(q))
+        pasang_font(h, r.font)
+    selesai
+    kembalikan h
+selesai
+
 # ---- Font ----
 
 # Font pesan sistem (`lfMessageFont`, offset 408 dari NONCLIENTMETRICSW 504 byte); `tetap`:
@@ -228,14 +277,14 @@ selesai
 
 # ---- Bilah ----
 
-# Mendaftarkan kelas bilah status dan bilah alat (ICC_BAR_CLASSES = 4).
+# Mendaftarkan kelas bilah status, bilah alat, dan tab (ICC_BAR_CLASSES = 4, ICC_TAB_CLASSES = 8).
 ekspor fungsi siapkan_bar(): boolan
     var icc = alokasi<taktanda32>(2)
     var siap = salah
     tidak_aman
         var u = irisan(icc, 2)
         u[0] = 8
-        u[1] = 4
+        u[1] = 12
         siap = InitCommonControlsEx(icc) != 0
     selesai
     bebaskan(icc, 2)

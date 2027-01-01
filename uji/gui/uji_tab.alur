@@ -1,0 +1,61 @@
+# Uji tab dokumen: butir dan klik mengirim `ButirBerubah`.
+impor gui.gui sebagai gui
+impor gui.peristiwa sebagai pr
+impor gui.windows.lebar sebagai lb
+impor teks sebagai tk
+
+luar "user32.dll"
+    fungsi FindWindowW(kelas: *byte, judul: *byte): bulat
+    fungsi FindWindowExW(induk: bulat, sesudah: bulat, kelas: *byte, judul: *byte): bulat
+    fungsi SendMessageW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat
+    fungsi PostMessageW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat32
+selesai
+
+fungsi sama(a: tk.TeksMilik, b: teks): boolan
+    var hasil = tk.lihat(a) == b
+    tk.lepas(a)
+    kembalikan hasil
+selesai
+
+uji "tab: butir dan peristiwa"
+    var a = tegas gui.baru()
+    var j = tegas gui.jendela(a, "uji-tab", 0, 0, 400, 300)
+    var t = tegas gui.tab_dokumen(a, j, 0, 0, 380, 28)
+    pastikan(gui.butir_tambah(a, t, "satu") dan gui.butir_tambah(a, t, "dua"), "tambah")
+    pastikan(gui.butir_tambah(a, t, "tiga"), "tambah ketiga")
+    pastikan(gui.butir_jumlah(a, t) == 3, "jumlah")
+    pastikan(sama(gui.butir_teks(a, t, 2), "dua"), "teks")
+    pastikan(gui.butir_hapus(a, t, 2) dan tidak gui.butir_hapus(a, t, 3), "hapus")
+    pastikan(gui.butir_jumlah(a, t) == 2, "jumlah sesudah hapus")
+    pastikan(gui.butir_pilih(a, t, 2) dan gui.butir_terpilih(a, t) == 2, "pilih")
+    var kj = lb.dari_teks("AlurWindow")
+    var nj = lb.dari_teks("uji-tab")
+    var kt = lb.dari_teks("SysTabControl32")
+    var berubah = salah
+    tidak_aman
+        var h = FindWindowW(kj.data, nj.data)
+        var nihil: *byte = penunjuk_dari_bulat(0)
+        var ht = FindWindowExW(h, 0, kt.data, nihil)
+        pastikan(ht != 0, "tab ada")
+        # WM_LBUTTONDOWN = 513, WM_LBUTTONUP = 514; titik (8, 8); WM_CLOSE = 16.
+        SendMessageW(ht, 513, 1, 524296)
+        SendMessageW(ht, 514, 0, 524296)
+        PostMessageW(h, 16, 0, 0)
+    selesai
+    selama benar lakukan
+        var p = gui.tunggu(a)
+        cocokkan p.jenis_peristiwa
+            kasus pr.JenisPeristiwa.ButirBerubah maka
+                berubah = bulat(p.sumber) == bulat(t) dan gui.butir_terpilih(a, t) == 1
+            kasus pr.JenisPeristiwa.Ditutup maka
+                hentikan
+            kasus _ maka
+                lanjut
+        selesai
+    selesai
+    lb.lepas(kt)
+    lb.lepas(nj)
+    lb.lepas(kj)
+    pastikan(berubah, "ButirBerubah")
+    gui.lepas(a)
+selesai

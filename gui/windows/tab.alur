@@ -1,0 +1,127 @@
+# Tab dokumen (SysTabControl32). Gagal OS: 0 atau `salah`; handle basi atau salah jenis = panik.
+impor dasar sebagai d
+impor windows.api sebagai api
+impor windows.lebar sebagai lb
+impor teks sebagai tk
+
+# TCITEMW.
+rekaman ButirTab
+    topeng: taktanda32
+    keadaan: taktanda32
+    topeng_keadaan: taktanda32
+    isi: *byte
+    maks: bulat32
+    gambar: bulat32
+    data: bulat
+selesai
+
+# Satuan UTF-16 penyangga teks tab, termasuk NUL.
+tetap maks_teks = 1024
+
+fungsi natif(k: *d.Keadaan, h: bulat): bulat
+    kembalikan d.wajib(k, h, d.gol_tab).natif
+selesai
+
+ekspor fungsi tab_dokumen(k: *d.Keadaan, j: bulat, x: bulat, y: bulat, l: bulat, t: bulat): bulat
+    var induk = d.natif_jendela(k, j)
+    jika tidak api.siapkan_bar() maka
+        kembalikan 0
+    selesai
+    var wk = lb.dari_teks("SysTabControl32")
+    var wi = lb.dari_teks("")
+    # WS_CHILD | WS_VISIBLE = 1342177280; WS_CLIPSIBLINGS = 67108864;
+    # WS_TABSTOP = 65536; WS_GROUP = 131072.
+    var h = api.buat_anak(induk, 0, wk.data, wi.data, 1409482752, x, y, l, t)
+    lb.lepas(wi)
+    lb.lepas(wk)
+    jika h == 0 maka
+        kembalikan 0
+    selesai
+    kembalikan d.daftarkan(k, h, j, d.JenisObjek.TabDokumen)
+selesai
+
+ekspor fungsi butir_jumlah(k: *d.Keadaan, h: bulat): bulat
+    # TCM_GETITEMCOUNT = 4868.
+    kembalikan api.kirim(natif(k, h), 4868, 0, 0)
+selesai
+
+ekspor fungsi butir_tambah(k: *d.Keadaan, h: bulat, isi: teks): boolan
+    var t = natif(k, h)
+    jika panjang(isi) >= maks_teks maka
+        kembalikan salah
+    selesai
+    var n = butir_jumlah(k, h)
+    var w = lb.dari_teks(isi)
+    var p = alokasi<ButirTab>(1)
+    var r = -1
+    tidak_aman
+        # TCIF_TEXT = 1.
+        p.topeng = 1
+        p.keadaan = 0
+        p.topeng_keadaan = 0
+        p.isi = w.data
+        p.maks = 0
+        p.gambar = -1
+        p.data = 0
+        # TCM_INSERTITEMW = 4926.
+        r = api.kirim(t, 4926, n, bulat_dari_penunjuk(penunjuk_ke<byte>(p)))
+    selesai
+    bebaskan(p, 1)
+    lb.lepas(w)
+    kembalikan r >= 0
+selesai
+
+ekspor fungsi butir_hapus(k: *d.Keadaan, h: bulat, nomor: bulat): boolan
+    jika nomor < 1 atau nomor > butir_jumlah(k, h) maka
+        kembalikan salah
+    selesai
+    # TCM_DELETEITEM = 4872.
+    kembalikan api.kirim(natif(k, h), 4872, nomor - 1, 0) != 0
+selesai
+
+ekspor fungsi butir_kosongkan(k: *d.Keadaan, h: bulat)
+    # TCM_DELETEALLITEMS = 4873.
+    api.kirim(natif(k, h), 4873, 0, 0)
+selesai
+
+# Nomor mulai 1; 0 bila tidak ada pilihan (TCM_GETCURSEL = 4875).
+ekspor fungsi butir_terpilih(k: *d.Keadaan, h: bulat): bulat
+    var n = api.kirim(natif(k, h), 4875, 0, 0)
+    jika n < 0 maka
+        kembalikan 0
+    selesai
+    kembalikan n + 1
+selesai
+
+# `nomor` 1..jumlah memilih; 0 menghapus pilihan.
+ekspor fungsi butir_pilih(k: *d.Keadaan, h: bulat, nomor: bulat): boolan
+    jika nomor < 0 atau nomor > butir_jumlah(k, h) maka
+        kembalikan salah
+    selesai
+    # TCM_SETCURSEL = 4876.
+    api.kirim(natif(k, h), 4876, nomor - 1, 0)
+    kembalikan benar
+selesai
+
+# Kosong bila `nomor` di luar 1..jumlah.
+ekspor fungsi butir_teks(k: *d.Keadaan, h: bulat, nomor: bulat): tk.TeksMilik
+    jika nomor < 1 atau nomor > butir_jumlah(k, h) maka
+        kembalikan tk.salin_teks("")
+    selesai
+    var w = lb.penyangga(maks_teks)
+    var p = alokasi<ButirTab>(1)
+    var sumber = w.data
+    tidak_aman
+        p.topeng = 1
+        p.isi = w.data
+        p.maks = bulat32(maks_teks)
+        # TCM_GETITEMW = 4924; kontrol boleh mengganti penunjuk teks.
+        jika api.kirim(natif(k, h), 4924, nomor - 1, bulat_dari_penunjuk(penunjuk_ke<byte>(p))) != 0 maka
+            sumber = p.isi
+        selesai
+    selesai
+    var hasil = lb.ke_teks(sumber, salah)
+    bebaskan(p, 1)
+    lb.lepas(w)
+    kembalikan hasil
+selesai

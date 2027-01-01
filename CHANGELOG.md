@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- `tab_dokumen` dan `butir_hapus`: tab dokumen; `butir_hapus` berlaku juga untuk daftar dan kombo.
 - `bilah`, `bilah_tombol`, `bilah_tinggi`: bilah alat terikat butir menu.
 - `tata`, `judul_atur`, `font_tetap`, dan kursor `area_teks`.
 - `tahan_penutupan`: aplikasi dapat menahan penutupan jendela.

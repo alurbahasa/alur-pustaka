@@ -111,11 +111,8 @@ fungsi buat(
     jika tidak pilihan_baru dan ikut maka
         g = g + 131072
     selesai
-    var id = 0
     var bawaan = salah
     tidak_aman
-        # Id 1 dan 2 milik IDOK dan IDCANCEL.
-        id = 100 + r.kontrol_dibuat
         bawaan = tombol_biasa dan r.id_bawaan == 0
     selesai
     jika bawaan maka
@@ -124,40 +121,16 @@ fungsi buat(
     selesai
     var wk = lb.dari_teks(nama)
     var wi = lb.dari_isi(isi, area)
-    var dpi = 0
-    tidak_aman
-        dpi = r.dpi
-    selesai
-    var h = api.buat_native(
-        gx,
-        wk.data,
-        wi.data,
-        g,
-        api.piksel(x, dpi),
-        api.piksel(y, dpi),
-        api.piksel(l, dpi),
-        api.piksel(t, dpi),
-        induk,
-        id,
-    )
+    var h = api.buat_anak(induk, gx, wk.data, wi.data, g, x, y, l, t)
     lb.lepas(wi)
     lb.lepas(wk)
     jika h == 0 maka
         kembalikan 0
     selesai
     tidak_aman
-        r.kontrol_dibuat = r.kontrol_dibuat + 1
         jika bawaan maka
-            r.id_bawaan = id
+            r.id_bawaan = bulat(GetDlgCtrlID(h))
         selesai
-        var q = alokasi<api.RekamanKontrol>(1)
-        q.x = x
-        q.y = y
-        q.lebar = l
-        q.tinggi = t
-        q.tetap_font = salah
-        api.pasang_rekaman(h, penunjuk_ke<byte>(q))
-        api.pasang_font(h, r.font)
         jika area maka
             # EM_SETLIMITTEXT = 197.
             api.kirim(h, 197, 1048576, 0)
@@ -533,6 +506,15 @@ ekspor fungsi butir_teks(k: *d.Keadaan, h: bulat, nomor: bulat): tk.TeksMilik
     var hasil = lb.ke_teks(w.data, salah)
     lb.lepas(w)
     kembalikan hasil
+selesai
+
+# `nomor` di luar 1..jumlah = `salah`.
+ekspor fungsi butir_hapus(k: *d.Keadaan, h: bulat, nomor: bulat): boolan
+    jika nomor < 1 atau nomor > butir_jumlah(k, h) maka
+        kembalikan salah
+    selesai
+    # LB_DELETESTRING = 386, CB_DELETESTRING = 324.
+    kembalikan pesan_butir(k, h, 386, 324, nomor - 1, 0) >= 0
 selesai
 
 # ---- Papan status ----

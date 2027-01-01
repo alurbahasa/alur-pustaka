@@ -5,6 +5,7 @@ impor windows.bilah sebagai bl
 impor windows.jendela sebagai jd
 impor windows.kontrol sebagai kt
 impor windows.menu sebagai mn
+impor windows.tab sebagai tb
 impor windows.dialog sebagai dl
 impor opsi
 impor teks sebagai tk
@@ -217,6 +218,11 @@ ekspor fungsi kombo(a: Aplikasi, j: pr.Objek, x: bulat, y: bulat, l: bulat, t: b
     kembalikan jadi(kt.kombo(a.keadaan, bulat(j), x, y, l, t))
 selesai
 
+# Deretan tab saja; aplikasi menata dan menampilkan isi tiap tab di bawahnya.
+ekspor fungsi tab_dokumen(a: Aplikasi, j: pr.Objek, x: bulat, y: bulat, l: bulat, t: bulat): pr.Objek!GalatGui
+    kembalikan jadi(tb.tab_dokumen(a.keadaan, bulat(j), x, y, l, t))
+selesai
+
 # ---- Nilai ----
 
 ekspor fungsi teks_atur(a: Aplikasi, o: pr.Objek, isi: teks): boolan
@@ -244,31 +250,62 @@ ekspor fungsi centang_atur(a: Aplikasi, o: pr.Objek, nilai: boolan)
     selesai
 selesai
 
-# ---- Butir daftar dan kombo (nomor mulai 1) ----
+# ---- Butir daftar, kombo, dan tab (nomor mulai 1) ----
 
+fungsi tab_saja(a: Aplikasi, o: pr.Objek): boolan
+    kembalikan d.bergolongan(a.keadaan, bulat(o), d.gol_tab)
+selesai
+
+# Tab: teks di atas 1023 bait = `salah`.
 ekspor fungsi butir_tambah(a: Aplikasi, o: pr.Objek, isi: teks): boolan
+    jika tab_saja(a, o) maka
+        kembalikan tb.butir_tambah(a.keadaan, bulat(o), isi)
+    selesai
     kembalikan kt.butir_tambah(a.keadaan, bulat(o), isi)
 selesai
 
+ekspor fungsi butir_hapus(a: Aplikasi, o: pr.Objek, nomor: bulat): boolan
+    jika tab_saja(a, o) maka
+        kembalikan tb.butir_hapus(a.keadaan, bulat(o), nomor)
+    selesai
+    kembalikan kt.butir_hapus(a.keadaan, bulat(o), nomor)
+selesai
+
 ekspor fungsi butir_kosongkan(a: Aplikasi, o: pr.Objek)
-    kt.butir_kosongkan(a.keadaan, bulat(o))
+    jika tab_saja(a, o) maka
+        tb.butir_kosongkan(a.keadaan, bulat(o))
+    lainnya
+        kt.butir_kosongkan(a.keadaan, bulat(o))
+    selesai
 selesai
 
 ekspor fungsi butir_jumlah(a: Aplikasi, o: pr.Objek): bulat
+    jika tab_saja(a, o) maka
+        kembalikan tb.butir_jumlah(a.keadaan, bulat(o))
+    selesai
     kembalikan kt.butir_jumlah(a.keadaan, bulat(o))
 selesai
 
 # 0 = tidak ada pilihan.
 ekspor fungsi butir_terpilih(a: Aplikasi, o: pr.Objek): bulat
+    jika tab_saja(a, o) maka
+        kembalikan tb.butir_terpilih(a.keadaan, bulat(o))
+    selesai
     kembalikan kt.butir_terpilih(a.keadaan, bulat(o))
 selesai
 
 ekspor fungsi butir_pilih(a: Aplikasi, o: pr.Objek, nomor: bulat): boolan
+    jika tab_saja(a, o) maka
+        kembalikan tb.butir_pilih(a.keadaan, bulat(o), nomor)
+    selesai
     kembalikan kt.butir_pilih(a.keadaan, bulat(o), nomor)
 selesai
 
 # Hasil milik pemanggil.
 ekspor fungsi butir_teks(a: Aplikasi, o: pr.Objek, nomor: bulat): tk.TeksMilik
+    jika tab_saja(a, o) maka
+        kembalikan tb.butir_teks(a.keadaan, bulat(o), nomor)
+    selesai
     kembalikan kt.butir_teks(a.keadaan, bulat(o), nomor)
 selesai
 

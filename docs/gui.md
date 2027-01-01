@@ -21,6 +21,10 @@ Setelah `gui.tahan_penutupan(a, j, benar)`, tombol tutup hanya mengirim `Ditutup
 - `gui.judul_atur(a, j, isi)` mengganti judul jendela.
 - Khusus `area_teks`: `gui.font_tetap`, `gui.kursor_baris`, `gui.kursor_kolom`, `gui.kursor_pindah(a, o, baris, kolom)`. Baris dihitung menurut LF; kolom dalam satuan UTF-16.
 
+## Tab dokumen
+
+`gui.tab_dokumen(a, j, x, y, l, t)` membuat deretan tab. Isi diatur dengan `butir_*` dan `butir_hapus`; ganti tab mengirim `ButirBerubah`. Menghapus tab terpilih mengosongkan pilihan. Taruh isi tiap tab di bawah deretan, jangan menimpanya.
+
 ## Bilah alat
 
 `gui.bilah(a, j)` membuat bilah di atas area klien. `gui.bilah_tombol(a, b, butir, isi)` mengikat tombol ke butir menu: klik mengirim `MenuDipilih`, izin mengikuti `izin_atur`. Tata kontrol di bawah `gui.bilah_tinggi(a, b)`.

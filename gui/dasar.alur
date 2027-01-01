@@ -19,6 +19,7 @@ ekspor tetap gol_papan = 64
 ekspor tetap gol_kombo = 128
 ekspor tetap gol_area = 256
 ekspor tetap gol_bilah = 512
+ekspor tetap gol_tab = 1024
 
 ekspor jenis JenisObjek
     Jendela
@@ -36,6 +37,7 @@ ekspor jenis JenisObjek
     Pewaktu
     PapanStatus
     BilahAlat
+    TabDokumen
 selesai
 
 ekspor rekaman Slot
@@ -167,6 +169,8 @@ ekspor fungsi golongan(j: JenisObjek): bulat
             kembalikan gol_papan
         kasus JenisObjek.BilahAlat maka
             kembalikan gol_bilah
+        kasus JenisObjek.TabDokumen maka
+            kembalikan berbutir + gol_tab
     selesai
 selesai
 

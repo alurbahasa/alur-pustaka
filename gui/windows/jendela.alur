@@ -21,6 +21,13 @@ rekaman KelasJendela
     ikon_kecil: bulat
 selesai
 
+# NMHDR.
+rekaman Pemberitahuan
+    jendela: bulat
+    id: bulat
+    kode: bulat32
+selesai
+
 # MSG.
 rekaman Pesan
     jendela: bulat
@@ -403,6 +410,20 @@ fungsi perintah(k: *d.Keadaan, h: bulat, w: bulat, l: bulat): boolan
     kembalikan salah
 selesai
 
+# WM_NOTIFY; `benar` bila pesan sudah diurus.
+fungsi pemberitahuan(k: *d.Keadaan, l: bulat): boolan
+    tidak_aman
+        var n = irisan(penunjuk_ke<Pemberitahuan>(penunjuk_dari_bulat(l)), 1)[0]
+        var sumber = d.handle_dari(k, n.jendela, salah)
+        # TCN_SELCHANGE = -551.
+        jika sumber == 0 atau n.kode != -551 atau tidak d.bergolongan(k, sumber, d.gol_tab) maka
+            kembalikan salah
+        selesai
+        antre(k, pr.JenisPeristiwa.ButirBerubah, sumber)
+    selesai
+    kembalikan benar
+selesai
+
 # WM_DESTROY: membebaskan semua milik jendela.
 fungsi bersihkan(h: bulat)
     tidak_aman
@@ -441,6 +462,11 @@ luar fungsi prosedur(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
         # WM_COMMAND = 273.
         jika pesan == 273 maka
             jika perintah(k, h, w, l) maka
+                kembalikan 0
+            selesai
+            # WM_NOTIFY = 78.
+        lainnya jika pesan == 78 maka
+            jika pemberitahuan(k, l) maka
                 kembalikan 0
             selesai
             # WM_CTLCOLORSTATIC = 312: latar teks mengikuti COLOR_WINDOW (5).
