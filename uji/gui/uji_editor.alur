@@ -9,6 +9,7 @@ luar "user32.dll"
     fungsi FindWindowExW(induk: bulat, sesudah: bulat, kelas: *byte, judul: *byte): bulat
     fungsi InvalidateRect(h: bulat, r: bulat, hapus: bulat32): bulat32
     fungsi UpdateWindow(h: bulat): bulat32
+    fungsi GetPropW(h: bulat, nama: *byte): bulat
     fungsi GetDC(h: bulat): bulat
     fungsi ReleaseDC(h: bulat, dc: bulat): bulat32
     fungsi GetSysColor(i: bulat32): taktanda32
@@ -44,6 +45,9 @@ uji "editor: isi, kursor, warna"
         var nihil: *byte = penunjuk_dari_bulat(0)
         var h = FindWindowExW(FindWindowW(kj.data, nj.data), 0, ke.data, nihil)
         pastikan(h != 0, "editor ada")
+        var kd = lb.dari_teks("OleDropTargetInterface")
+        pastikan(GetPropW(h, kd.data) == 0, "tanpa seret-lepas")
+        lb.lepas(kd)
         # WM_PAINT = 15; margin memakai COLOR_BTNFACE = 15.
         InvalidateRect(h, 0, 1)
         UpdateWindow(h)

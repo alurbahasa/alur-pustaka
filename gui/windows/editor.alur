@@ -17,6 +17,10 @@ luar "kernel32.dll"
     fungsi LoadLibraryExW(nama: *byte, berkas: bulat, bendera: taktanda32): bulat
 selesai
 
+luar "ole32.dll"
+    fungsi RevokeDragDrop(h: bulat): bulat32
+selesai
+
 luar "user32.dll"
     fungsi CallWindowProcW(proc: bulat, h: bulat, m: taktanda32, w: bulat, l: bulat): bulat
     fungsi SetPropW(h: bulat, nama: *byte, nilai: bulat): bulat32
@@ -90,6 +94,10 @@ ekspor fungsi editor(k: *d.Keadaan, j: bulat, x: bulat, y: bulat, l: bulat, t: b
     lb.lepas(wk)
     jika h == 0 maka
         kembalikan 0
+    selesai
+    # Seret-lepas membawa format dan objek; gagal bila belum terdaftar.
+    tidak_aman
+        RevokeDragDrop(h)
     selesai
     # EM_SETTARGETDEVICE = 1096 (tanpa bungkus); EM_EXLIMITTEXT = 1077.
     api.kirim(h, 1096, 0, 1)

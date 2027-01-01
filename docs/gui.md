@@ -31,7 +31,7 @@ Setelah `gui.tahan_penutupan(a, j, benar)`, tombol tutup hanya mengirim `Ditutup
 
 ## Editor kode
 
-`gui.editor(a, j, x, y, l, t)` membuat editor bernomor baris tanpa bungkus baris. Isi, kursor, dan font memakai `teks_atur`, `teks_ambil`, `kursor_*`, dan `font_tetap`. Perubahan isi mengirim `NilaiBerubah`. Tempel selalu teks polos. Tab masuk ke isi; `Ctrl+Tab` pindah ke kontrol berikutnya.
+`gui.editor(a, j, x, y, l, t)` membuat editor bernomor baris tanpa bungkus baris. Isi, kursor, dan font memakai `teks_atur`, `teks_ambil`, `kursor_*`, dan `font_tetap`. Perubahan isi mengirim `NilaiBerubah`. Tempel selalu teks polos; seret-lepas tidak didukung. Tab masuk ke isi; `Ctrl+Tab` pindah ke kontrol berikutnya.
 
 `gui.warnai(a, e, baris, kolom, n, 0xRRGGBB)` mewarnai rentang dalam satu baris; hasil `salah` bila di luar isi. Pewarnaan ikut riwayat urungkan.
 
