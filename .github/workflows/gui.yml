@@ -27,28 +27,45 @@ jobs:
         run: .\skrip\uji.ps1 -Kerja "$env:RUNNER_TEMP\kerja"
 
   tolok:
-    # Hanya PR dari repo sendiri: job ini menulis ke cabang PR.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     needs: windows
     runs-on: windows-latest
     timeout-minutes: 30
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.head_ref }}
           fetch-depth: 0
       - name: bangun alur dari main
         run: .\skrip\siapkan.ps1 -Kerja "$env:RUNNER_TEMP\kerja"
       - name: tolok ukur
-        run: .\skrip\tolok.ps1 -Kerja "$env:RUNNER_TEMP\kerja" -Dasar origin/main -Tulis
+        env:
+          DASAR: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD~1' }}
+        run: .\skrip\tolok.ps1 -Kerja "$env:RUNNER_TEMP\kerja" -Dasar $env:DASAR -Tulis
+      - uses: actions/upload-artifact@v7
+        with:
+          name: acuan
+          path: uji/tolok/acuan.tsv
+
+  acuan:
+    # Hanya main: push dengan GITHUB_TOKEN tidak memicu workflow, jadi tanpa persetujuan.
+    if: github.ref == 'refs/heads/main'
+    needs: tolok
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: acuan
+          path: uji/tolok
       - name: commit acuan
+        shell: bash
         run: |
           git add uji/tolok/acuan.tsv
-          git diff --cached --quiet
-          if ($LASTEXITCODE -ne 0) {
-            git -c user.name='umam15' -c user.email=alurbahasa@gmail.com commit -q -m "test(tolok): perbarui acuan dari CI"
-            git push -q
-            exit $LASTEXITCODE
-          }
+          git diff --cached --quiet && exit 0
+          git config user.name umam15
+          git config user.email alurbahasa@gmail.com
+          git commit -m "test(tolok): perbarui acuan dari CI"
+          git push
