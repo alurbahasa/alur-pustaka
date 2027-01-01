@@ -1,15 +1,15 @@
 # Alur 0.1.0-rc.5 (EKA)
 # cpu Intel(R) Core(TM) i3-8130U CPU @ 2.20GHz
 program	metrik	nilai
-halo	kompilasi	442437
-halo	jalan	22575
-halo	memori	3510272
+halo	kompilasi	831720
+halo	jalan	15168
+halo	memori	3514368
 halo	ukuran	20480
-kontrol	kompilasi	701615
-kontrol	jalan	2003325
-kontrol	memori	6713344
+kontrol	kompilasi	713111
+kontrol	jalan	1802679
+kontrol	memori	6737920
 kontrol	ukuran	36352
-peristiwa	kompilasi	490629
-peristiwa	jalan	2260350
-peristiwa	memori	8019968
+peristiwa	kompilasi	446041
+peristiwa	jalan	1843773
+peristiwa	memori	9052160
 peristiwa	ukuran	33280

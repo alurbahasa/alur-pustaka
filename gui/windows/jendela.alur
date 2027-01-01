@@ -262,6 +262,9 @@ selesai
 # Id pewaktu native = handle. 0 bila OS gagal.
 ekspor fungsi pewaktu(k: *d.Keadaan, j: bulat, ms: bulat): bulat
     var h = d.natif_jendela(k, j)
+    jika ms < 10 atau ms > 86400000 maka
+        kembalikan 0
+    selesai
     var p = d.daftarkan(k, 0, j, d.JenisObjek.Pewaktu)
     var ok = 0
     tidak_aman

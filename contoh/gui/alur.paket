@@ -6,3 +6,6 @@ versi = "0.1.0"
 
 [dependensi]
 gui = { jalur = "../../gui" }
+
+[aplikasi]
+manifes_windows = "aplikasi.manifest"

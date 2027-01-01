@@ -1,0 +1,11 @@
+# Handle basi wajib panik.
+impor gui.gui sebagai gui
+
+fungsi utama()
+    var a = tegas gui.baru()
+    var j = tegas gui.jendela(a, "uji", 0, 0, 100, 100)
+    var l = tegas gui.label(a, j, "x", 0, 0, 10, 10)
+    gui.hancurkan(a, l)
+    gui.teks_atur(a, l, "y")
+    gui.lepas(a)
+selesai

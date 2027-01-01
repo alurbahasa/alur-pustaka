@@ -1,0 +1,124 @@
+# Uji kontrak API publik `gui`.
+impor gui.gui sebagai gui
+impor gui.peristiwa sebagai pr
+impor teks sebagai tk
+
+fungsi sama(a: tk.TeksMilik, b: teks): boolan
+    var hasil = tk.lihat(a) == b
+    tk.lepas(a)
+    kembalikan hasil
+selesai
+
+uji "kontrak: teks, area teks, dan handle basi"
+    var a = tegas gui.baru()
+    var j = tegas gui.jendela(a, "uji", 0, 0, 300, 300)
+    var l = tegas gui.label(a, j, "halo", 0, 0, 100, 20)
+    pastikan(bulat(l) != bulat(j), "unik")
+    pastikan(sama(gui.teks_ambil(a, l), "halo"), "awal")
+    pastikan(gui.teks_atur(a, l, "Aé 日本 😀"), "atur unicode")
+    pastikan(sama(gui.teks_ambil(a, l), "Aé 日本 😀"), "ambil unicode")
+    pastikan(gui.teks_atur(a, l, ""), "atur kosong")
+    pastikan(sama(gui.teks_ambil(a, l), ""), "ambil kosong")
+    var area = tegas gui.area_teks(a, j, "a\nb", 0, 30, 100, 60)
+    pastikan(sama(gui.teks_ambil(a, area), "a\nb"), "LF awal")
+    pastikan(gui.teks_atur(a, area, "x\ny\nz"), "atur area")
+    pastikan(sama(gui.teks_ambil(a, area), "x\ny\nz"), "LF")
+    gui.hancurkan(a, l)
+    var baru = tegas gui.label(a, j, "y", 0, 0, 10, 10)
+    pastikan(tidak gui.aktif(a, l) dan gui.aktif(a, baru), "handle basi tidak hidup lagi")
+    pastikan(bulat(baru) != bulat(l), "handle tidak dipakai ulang")
+    gui.lepas(a)
+selesai
+
+uji "kontrak: lebih dari 255 handle"
+    var a = tegas gui.baru()
+    var j = tegas gui.jendela(a, "uji", 0, 0, 100, 100)
+    var pertama = tegas gui.label(a, j, "x", 0, 0, 10, 10)
+    var akhir = pertama
+    untuk i dalam 0 .. 300 lakukan
+        akhir = tegas gui.label(a, j, "x", 0, 0, 10, 10)
+    selesai
+    pastikan(gui.aktif(a, pertama) dan gui.aktif(a, akhir), "tabel tumbuh")
+    gui.hancurkan(a, j)
+    pastikan(tidak gui.aktif(a, pertama) dan tidak gui.aktif(a, akhir), "ikut hancur")
+    gui.lepas(a)
+selesai
+
+uji "kontrak: daftar dan kombo"
+    var a = tegas gui.baru()
+    var j = tegas gui.jendela(a, "uji", 0, 0, 300, 300)
+    var isi = [tegas gui.daftar(a, j, 0, 0, 100, 80), tegas gui.kombo(a, j, 110, 0, 100, 80)]
+    untuk i dalam 0 .. 2 lakukan
+        var d = isi[i]
+        pastikan(gui.butir_jumlah(a, d) == 0 dan gui.butir_terpilih(a, d) == 0, "awal")
+        pastikan(gui.butir_tambah(a, d, "Satu") dan gui.butir_tambah(a, d, "Dua é"), "tambah")
+        pastikan(gui.butir_jumlah(a, d) == 2, "jumlah")
+        pastikan(sama(gui.butir_teks(a, d, 2), "Dua é"), "teks")
+        pastikan(sama(gui.butir_teks(a, d, 0), "") dan sama(gui.butir_teks(a, d, 3), ""), "di luar")
+        pastikan(gui.butir_pilih(a, d, 2) dan gui.butir_terpilih(a, d) == 2, "pilih")
+        pastikan(tidak gui.butir_pilih(a, d, 3) dan gui.butir_terpilih(a, d) == 2, "tetap")
+        pastikan(gui.butir_pilih(a, d, 0) dan gui.butir_terpilih(a, d) == 0, "hapus pilihan")
+        gui.butir_kosongkan(a, d)
+        pastikan(gui.butir_jumlah(a, d) == 0, "kosong")
+    selesai
+    gui.lepas(a)
+selesai
+
+uji "kontrak: menu, papan status, dan pewaktu"
+    var a = tegas gui.baru()
+    var j = tegas gui.jendela(a, "uji", 0, 0, 300, 300)
+    var bar = tegas gui.menu_bar(a, j)
+    var kedua = salah
+    jika gui.menu_bar(a, j) galat _ maka
+        kedua = benar
+    lainnya _
+        kedua = salah
+    selesai
+    pastikan(kedua, "satu bar")
+    var m = tegas gui.menu(a, bar, "&Berkas")
+    var b = tegas gui.butir_menu(a, m, "&Simpan\tCtrl+S")
+    pastikan(gui.menu_pemisah(a, m), "pemisah")
+    pastikan(gui.izin_atur(a, b, salah) dan gui.izin_atur(a, b, benar), "izin")
+
+    var p = tegas gui.papan_status(a, j, 3)
+    pastikan(gui.papan_status_teks(a, p, 1, "Siap") dan gui.papan_status_teks(a, p, 3, ""), "teks")
+    pastikan(tidak gui.papan_status_teks(a, p, 0, "x"), "bagian 0")
+    pastikan(tidak gui.papan_status_teks(a, p, 4, "x"), "bagian 4")
+    pastikan(gui.papan_status_lebar(a, p, 1, 150), "lebar")
+    pastikan(tidak gui.papan_status_lebar(a, p, 3, 80), "terakhir")
+    pastikan(tidak gui.papan_status_lebar(a, p, 1, 0), "lebar 0")
+    pastikan(tidak gui.papan_status_lebar(a, p, 1, 10001), "lebar maks")
+
+    var ditolak = 0
+    var batas = [0 - 1, 0, 9, 86400001]
+    untuk i dalam 0 .. 4 lakukan
+        jika gui.pewaktu(a, j, batas[i]) galat _ maka
+            ditolak = ditolak + 1
+        lainnya _
+            ditolak = ditolak
+        selesai
+    selesai
+    pastikan(ditolak == 4, "batas pewaktu")
+    var w = tegas gui.pewaktu(a, j, 10)
+    tegas gui.pewaktu(a, j, 86400000)
+    gui.pewaktu_henti(a, w)
+    pastikan(tidak gui.aktif(a, w), "henti")
+    pastikan(gui.lebar_klien(a, j) > 0 dan gui.tinggi_klien(a, j) > 0, "klien")
+    gui.hancurkan(a, j)
+    pastikan(tidak gui.aktif(a, b) dan tidak gui.aktif(a, p), "ikut hancur")
+    gui.lepas(a)
+selesai
+
+# Kepemilikan: teks temporer dan hasil `teks_ambil` dilepas berulang tanpa galat.
+uji "kontrak: kepemilikan teks"
+    var a = tegas gui.baru()
+    var j = tegas gui.jendela(a, "uji", 0, 0, 300, 300)
+    var l = tegas gui.label(a, j, "awal", 0, 0, 100, 20)
+    untuk i dalam 0 .. 1000 lakukan
+        var isi = gui.teks_ambil(a, l)
+        pastikan(gui.teks_atur(a, l, tk.lihat(isi)), "atur")
+        tk.lepas(isi)
+    selesai
+    pastikan(sama(gui.teks_ambil(a, l), "awal"), "utuh")
+    gui.lepas(a)
+selesai

@@ -1,0 +1,9 @@
+# Handle salah jenis wajib panik.
+impor gui.gui sebagai gui
+
+fungsi utama()
+    var a = tegas gui.baru()
+    var j = tegas gui.jendela(a, "uji", 0, 0, 100, 100)
+    gui.butir_jumlah(a, j)
+    gui.lepas(a)
+selesai
