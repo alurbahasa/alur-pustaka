@@ -37,6 +37,10 @@ luar "gdi32.dll"
     fungsi SelectObject(dc: bulat, o: bulat): bulat
     fungsi SetBkMode(dc: bulat, mode: bulat32): bulat32
     fungsi GetTextExtentPoint32W(dc: bulat, isi: *byte, n: bulat32, ukuran: *bulat32): bulat32
+    fungsi GetObjectW(o: bulat, n: bulat32, isi: *byte): bulat32
+    fungsi SaveDC(dc: bulat): bulat32
+    fungsi RestoreDC(dc: bulat, n: bulat32): bulat32
+    fungsi IntersectClipRect(dc: bulat, x1: bulat32, y1: bulat32, x2: bulat32, y2: bulat32): bulat32
 selesai
 
 fungsi prop(h: bulat, nama: teks): bulat
@@ -87,9 +91,10 @@ ekspor fungsi editor(k: *d.Keadaan, j: bulat, x: bulat, y: bulat, l: bulat, t: b
     selesai
     # WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | WS_HSCROLL | ES_MULTILINE |
     # ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_WANTRETURN; WS_EX_CLIENTEDGE = 512.
+    # ES_NOHIDESEL = 256: `EM_SCROLLCARET` berlaku tanpa fokus.
     var wk = lb.dari_teks("RICHEDIT50W")
     var wi = lb.dari_teks("")
-    var h = api.buat_anak(induk, 512, wk.data, wi.data, 1345392836, x, y, l, t)
+    var h = api.buat_anak(induk, 512, wk.data, wi.data, 1345393092, x, y, l, t)
     lb.lepas(wi)
     lb.lepas(wk)
     jika h == 0 maka
@@ -249,6 +254,66 @@ fungsi riwayat(dok: bulat, perintah: bulat): boolan
     selesai
 selesai
 
+# ---- Format ----
+
+# Mengubah format huruf di luar riwayat urungkan dan tanpa `NilaiBerubah`.
+# `f` = CHARFORMATW; `salah` bila COM atau RichEdit gagal.
+fungsi format_diam(h: bulat, dok: bulat, cakupan: bulat, f: bulat): boolan
+    # EM_GETEVENTMASK = 1083, EM_SETEVENTMASK = 1093, EM_SETCHARFORMAT = 1092.
+    var topeng = api.kirim(h, 1083, 0, 0)
+    api.kirim(h, 1093, 0, 0)
+    var ok = salah
+    jika riwayat(dok, tahan_urungkan) maka
+        ok = api.kirim(h, 1092, cakupan, f) != 0
+        riwayat(dok, lanjut_urungkan)
+    selesai
+    api.kirim(h, 1093, 0, topeng)
+    kembalikan ok
+selesai
+
+# Muka dan ukuran `font` ke seluruh isi; warna tetap.
+fungsi ganti_huruf(h: bulat, font: bulat): boolan
+    var dok = dokumen(h)
+    jika dok == 0 maka
+        kembalikan salah
+    selesai
+    var dpi = 0
+    tidak_aman
+        dpi = api.rekaman_jendela(api.induk_dari(h)).dpi
+    selesai
+    # LOGFONTW 92 byte, CHARFORMATW 92 byte.
+    var lf = alokasi<taktanda32>(23)
+    var f = alokasi<taktanda32>(23)
+    var ok = salah
+    tidak_aman
+        var asal = penunjuk_ke<byte>(lf)
+        jika dpi > 0 dan GetObjectW(font, 92, asal) != 0 maka
+            # lfHeight negatif = tinggi huruf piksel; yHeight dalam twip.
+            var tinggi = bulat(irisan(penunjuk_ke<bulat32>(asal), 1)[0])
+            jika tinggi < 0 maka
+                tinggi = -tinggi
+            selesai
+            var u = irisan(f, 23)
+            u[0] = 92
+            # CFM_FACE | CFM_SIZE.
+            u[1] = 2684354560
+            u[3] = taktanda32(tinggi * 1440 / dpi)
+            # lfFaceName mulai byte 28, szFaceName mulai byte 26; 64 byte.
+            var nama = irisan(penunjuk_geser<byte>(asal, 28), 64)
+            var tuju = irisan(penunjuk_geser<byte>(penunjuk_ke<byte>(f), 26), 64)
+            untuk i dalam 0 .. 64 lakukan
+                tuju[i] = nama[i]
+            selesai
+            # SCF_ALL = 4.
+            ok = format_diam(h, dok, 4, bulat_dari_penunjuk(penunjuk_ke<byte>(f)))
+        selesai
+    selesai
+    bebaskan(f, 23)
+    bebaskan(lf, 23)
+    com_lepas(dok)
+    kembalikan ok
+selesai
+
 # ---- Warna ----
 
 # Mewarnai `n` satuan dalam satu baris; `warna` = 0xRRGGBB. Seleksi dan gulir tetap.
@@ -277,10 +342,8 @@ ekspor fungsi warnai(
     var ok = salah
     tidak_aman
         var pg = bulat_dari_penunjuk(penunjuk_ke<byte>(gulir))
-        # EM_GETEVENTMASK = 1083, EM_SETEVENTMASK = 1093, WM_SETREDRAW = 11,
-        # EM_GETSCROLLPOS = 1245, EM_SETSCROLLPOS = 1246, EM_SETSEL = 177.
-        var topeng = api.kirim(t, 1083, 0, 0)
-        api.kirim(t, 1093, 0, 0)
+        # WM_SETREDRAW = 11, EM_GETSCROLLPOS = 1245, EM_SETSCROLLPOS = 1246,
+        # EM_SETSEL = 177.
         api.kirim(t, 11, 0, 0)
         api.kirim(t, 1245, 0, pg)
         api.kirim(t, 177, awal, awal + n)
@@ -292,15 +355,11 @@ ekspor fungsi warnai(
         var hijau = warna bit_dan 65280
         var biru = (warna bit_dan 255) geser_kiri 16
         u[5] = taktanda32(merah bit_atau hijau bit_atau biru)
-        # EM_SETCHARFORMAT = 1092, SCF_SELECTION = 1.
-        jika riwayat(dok, tahan_urungkan) maka
-            ok = api.kirim(t, 1092, 1, bulat_dari_penunjuk(penunjuk_ke<byte>(f))) != 0
-            riwayat(dok, lanjut_urungkan)
-        selesai
+        # SCF_SELECTION = 1.
+        ok = format_diam(t, dok, 1, bulat_dari_penunjuk(penunjuk_ke<byte>(f)))
         api.kirim(t, 177, s0, s1)
         api.kirim(t, 1246, 0, pg)
         api.kirim(t, 11, 1, 0)
-        api.kirim(t, 1093, 0, topeng)
         InvalidateRect(t, penunjuk_ke<api.Kotak>(penunjuk_dari_bulat(0)), 0)
     selesai
     bebaskan(f, 23)
@@ -350,6 +409,9 @@ fungsi gambar_nomor(h: bulat)
         var kotak = api.Kotak(kiri: 0, atas: 0, kanan: bulat32(margin), bawah: klien.bawah)
         # COLOR_BTNFACE = 15, COLOR_GRAYTEXT = 17, TRANSPARENT = 1.
         FillRect(dc, &kotak, api.kuas_sistem(15))
+        # DC RichEdit tidak terpotong ke klien: batasi agar nomor tetap di margin.
+        var simpanan = SaveDC(dc)
+        IntersectClipRect(dc, 0, 0, bulat32(margin), klien.bawah)
         var lama = SelectObject(dc, font)
         SetBkMode(dc, 1)
         api.warna_teks(dc, api.warna_sistem(17))
@@ -377,6 +439,7 @@ fungsi gambar_nomor(h: bulat)
             i = i + 1
         selesai
         SelectObject(dc, lama)
+        RestoreDC(dc, simpanan)
         ReleaseDC(h, dc)
     selesai
     bebaskan(titik_layar, 2)
@@ -470,9 +533,13 @@ luar fungsi prosedur(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
             periksa_gulir(h)
             kembalikan 0
         selesai
-        # WM_SETFONT = 48.
+        # WM_SETFONT = 48, WM_GETTEXTLENGTH = 14. RichEdit menghapus warna pada
+        # WM_SETFONT, jadi isi yang ada hanya diganti muka dan ukurannya.
         jika pesan == 48 maka
-            var hasil = asli(h, pesan, w, l)
+            var hasil = 0
+            jika asli(h, 14, 0, 0) == 0 atau tidak ganti_huruf(h, w) maka
+                hasil = asli(h, pesan, w, l)
+            selesai
             atur_margin(h, w)
             kembalikan hasil
         selesai

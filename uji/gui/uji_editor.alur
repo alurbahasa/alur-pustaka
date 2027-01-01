@@ -11,6 +11,7 @@ luar "user32.dll"
     fungsi UpdateWindow(h: bulat): bulat32
     fungsi GetPropW(h: bulat, nama: *byte): bulat
     fungsi GetDC(h: bulat): bulat
+    fungsi GetWindowRect(h: bulat, r: *bulat32): bulat32
     fungsi ReleaseDC(h: bulat, dc: bulat): bulat32
     fungsi GetSysColor(i: bulat32): taktanda32
     fungsi SendMessageW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat
@@ -82,5 +83,65 @@ uji "editor: isi, kursor, warna"
         selesai
     selesai
     pastikan(berubah, "NilaiBerubah")
+    gui.lepas(a)
+selesai
+
+uji "editor: gulir tanpa fokus, warna saat ganti font, kliping nomor"
+    var a = tegas gui.baru()
+    var j = tegas gui.jendela(a, "uji-editor2", 0, 0, 500, 300)
+    var e = tegas gui.editor(a, j, 0, 0, 400, 200)
+    pastikan(gui.teks_atur(
+        a,
+        e,
+        "x\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\n",
+    ), "isi")
+    var kj = lb.dari_teks("AlurWindow")
+    var nj = lb.dari_teks("uji-editor2")
+    var ke = lb.dari_teks("RICHEDIT50W")
+    var f = alokasi<taktanda32>(23)
+    var r = alokasi<bulat32>(4)
+    tidak_aman
+        var nihil: *byte = penunjuk_dari_bulat(0)
+        var induk = FindWindowW(kj.data, nj.data)
+        var h = FindWindowExW(induk, 0, ke.data, nihil)
+        # EM_GETFIRSTVISIBLELINE = 206.
+        pastikan(gui.kursor_pindah(a, e, 30, 1), "pindah")
+        pastikan(SendMessageW(h, 206, 0, 0) > 0, "gulir tanpa fokus")
+        pastikan(gui.kursor_pindah(a, e, 1, 1), "awal")
+        pastikan(gui.warnai(a, e, 2, 1, 1, 16711680), "warna")
+        gui.font_tetap(a, e)
+        # EM_SETSEL = 177, EM_GETCHARFORMAT = 1082, SCF_SELECTION = 1.
+        SendMessageW(h, 177, 2, 3)
+        var u = irisan(f, 23)
+        u[0] = 92
+        SendMessageW(h, 1082, 1, bulat_dari_penunjuk(penunjuk_ke<byte>(f)))
+        pastikan(u[5] == 255, "warna tetap")
+        gui.tampilkan(a, j)
+        # EM_LINESCROLL = 182.
+        SendMessageW(h, 182, 0, 10)
+        UpdateWindow(induk)
+        InvalidateRect(h, 0, 1)
+        UpdateWindow(h)
+        GetWindowRect(h, penunjuk_ke<bulat32>(penunjuk_ke<byte>(r)))
+        var k = irisan(r, 4)
+        var bawah = bulat(k[3] - k[1])
+        var dc = GetDC(induk)
+        var latar = GetPixel(dc, 450, bulat32(bawah + 5))
+        var x = 0
+        selama x < 60 lakukan
+            var y = bawah
+            selama y < bawah + 20 lakukan
+                pastikan(GetPixel(dc, bulat32(x), bulat32(y)) == latar, "nomor di luar editor")
+                y = y + 1
+            selesai
+            x = x + 1
+        selesai
+        ReleaseDC(induk, dc)
+    selesai
+    bebaskan(r, 4)
+    bebaskan(f, 23)
+    lb.lepas(ke)
+    lb.lepas(nj)
+    lb.lepas(kj)
     gui.lepas(a)
 selesai
