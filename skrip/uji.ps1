@@ -37,3 +37,5 @@ try {
     }
 } finally { Pop-Location }
 if ($gagal) { throw "gagal: $($gagal -join ', ')" }
+# Exit panik yang diharapkan tidak menjadi exit skrip.
+$global:LASTEXITCODE = 0
