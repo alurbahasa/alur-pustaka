@@ -33,7 +33,8 @@ jobs:
           sha=$(mingw32-make -s sha-seed-windows)
           (cd "$RUNNER_TEMP" && curl -fsSLO "https://github.com/alurbahasa/alur/releases/download/v$v/$d.zip" && echo "$sha  $d.zip" | sha256sum -c && 7z x -bso0 -bsp0 "$d.zip")
           PATH="$(cygpath -u "$RUNNER_TEMP")/$d:$PATH" mingw32-make bangun
-      - name: bangun paket gui
-        run: alur/bangun/alur.exe paket gui --pustaka-standar alur/pustaka -o "$RUNNER_TEMP/gui"
       - name: uji paket gui
-        run: alur/bangun/alur.exe uji uji/gui/uji_dasar.alur --pustaka-standar alur/pustaka
+        run: |
+          for u in uji/gui/uji_*.alur; do
+            alur/bangun/alur.exe uji "$u" --pustaka-standar alur/pustaka
+          done

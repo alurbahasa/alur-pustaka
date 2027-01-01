@@ -9,4 +9,6 @@
 | `Keadaan` | tabel handle dan antrean satu aplikasi |
 | `Slot` | satu entri tabel handle |
 | `Peristiwa` | kejadian dari jendela atau kontrol |
+| `lebar` | teks UTF-16 untuk Windows |
+| `penyangga` | memori sementara berukuran tetap |
 | `Titik` | posisi x, y |

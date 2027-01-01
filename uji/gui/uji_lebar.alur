@@ -1,0 +1,26 @@
+# Uji `gui.windows.lebar`.
+impor gui.windows.lebar sebagai lb
+impor teks sebagai tk
+
+fungsi pulang_pergi(s: teks, crlf: boolan, lf: boolan, harap: teks): boolan
+    var w = lb.dari_teks(s)
+    jika crlf maka
+        lb.lepas(w)
+        w = lb.dari_teks_crlf(s)
+    selesai
+    var t = lb.ke_teks(w.data, lf)
+    var sama = tk.banding(tk.lihat(t), harap) == 0
+    tk.lepas(t)
+    lb.lepas(w)
+    kembalikan sama
+selesai
+
+uji "lebar: pulang-pergi UTF-8"
+    pastikan(pulang_pergi("", salah, salah, ""), "kosong")
+    pastikan(pulang_pergi("abc é € 😀", salah, salah, "abc é € 😀"), "lintas bidang")
+selesai
+
+uji "lebar: LF dan CRLF"
+    pastikan(pulang_pergi("\na\nb\x0d\n", benar, salah, "\x0d\na\x0d\nb\x0d\n"), "ke CRLF")
+    pastikan(pulang_pergi("a\x0d\nb\x0dc\x0d\n", salah, benar, "a\nb\x0dc\n"), "ke LF")
+selesai

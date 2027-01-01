@@ -1,0 +1,120 @@
+# UTF-8 ↔ UTF-16 untuk Win32. Urutan byte tak sah menjadi U+FFFD.
+impor teks sebagai tk
+
+luar "kernel32.dll"
+    fungsi MultiByteToWideChar(
+        cp: taktanda32,
+        bendera: taktanda32,
+        u: *byte,
+        nu: taktanda32,
+        w: *byte,
+        nw: taktanda32,
+    ): taktanda32
+    fungsi WideCharToMultiByte(
+        cp: taktanda32,
+        bendera: taktanda32,
+        w: *byte,
+        nw: taktanda32,
+        u: *byte,
+        nu: taktanda32,
+        d: bulat,
+        e: bulat,
+    ): taktanda32
+selesai
+
+# Penyangga UTF-16; `ukuran` dalam byte. Dilepas dengan `lepas`.
+ekspor rekaman Lebar
+    data: *byte
+    ukuran: bulat
+selesai
+
+ekspor fungsi lepas(w: Lebar)
+    bebaskan(w.data, w.ukuran)
+selesai
+
+# Penyangga nol untuk `unit` satuan UTF-16, termasuk NUL.
+ekspor fungsi penyangga(unit: bulat): Lebar
+    pastikan(unit > 0, "gui: penyangga kosong")
+    kembalikan Lebar(data: alokasi<byte>(2 * unit), ukuran: 2 * unit)
+selesai
+
+# Teks menjadi UTF-16 berakhiran NUL.
+ekspor fungsi dari_teks(s: teks): Lebar
+    var n = panjang(s)
+    var pu = alokasi<byte>(n + 1)
+    var u = irisan(pu, n + 1)
+    untuk i dalam 0 .. n lakukan
+        u[i] = s[i]
+    selesai
+    var w = dari_byte(pu, n + 1)
+    bebaskan(pu, n + 1)
+    kembalikan w
+selesai
+
+# Seperti `dari_teks`, LF tanpa CR menjadi CRLF (kontrol EDIT banyak baris).
+ekspor fungsi dari_teks_crlf(s: teks): Lebar
+    var n = panjang(s)
+    var maks = 2 * n + 1
+    var pu = alokasi<byte>(maks)
+    var u = irisan(pu, maks)
+    var j = 0
+    untuk i dalam 0 .. n lakukan
+        jika s[i] == byte(10) maka
+            jika i == 0 maka
+                u[j] = byte(13)
+                j = j + 1
+            lainnya jika s[i - 1] != byte(13) maka
+                u[j] = byte(13)
+                j = j + 1
+            selesai
+        selesai
+        u[j] = s[i]
+        j = j + 1
+    selesai
+    var w = dari_byte(pu, j + 1)
+    bebaskan(pu, maks)
+    kembalikan w
+selesai
+
+# `n` byte UTF-8 termasuk NUL.
+fungsi dari_byte(pu: *byte, n: bulat): Lebar
+    tidak_aman
+        var nihil: *byte = penunjuk_dari_bulat(0)
+        # CP_UTF8 = 65001.
+        var nw = bulat(MultiByteToWideChar(65001, 0, pu, taktanda32(n), nihil, 0))
+        pastikan(nw > 0, "gui: konversi UTF-16 gagal")
+        var w = penyangga(nw)
+        MultiByteToWideChar(65001, 0, pu, taktanda32(n), w.data, taktanda32(nw))
+        kembalikan w
+    selesai
+selesai
+
+# UTF-16 berakhiran NUL menjadi UTF-8; `lf` mengubah CRLF menjadi LF.
+ekspor fungsi ke_teks(w: *byte, lf: boolan): tk.TeksMilik
+    tidak_aman
+        var nihil: *byte = penunjuk_dari_bulat(0)
+        var semua = taktanda32(4294967295)
+        var ukuran = bulat(WideCharToMultiByte(65001, 0, w, semua, nihil, 0, 0, 0))
+        jika ukuran <= 1 maka
+            kembalikan tk.salin_teks("")
+        selesai
+        var pt = alokasi<byte>(ukuran)
+        WideCharToMultiByte(65001, 0, w, semua, pt, taktanda32(ukuran), 0, 0)
+        var t = irisan(pt, ukuran)
+        var n = 0
+        untuk i dalam 0 .. ukuran - 1 lakukan
+            # Byte sesudah yang terakhir adalah NUL.
+            jika tidak (lf dan t[i] == byte(13) dan t[i + 1] == byte(10)) maka
+                t[n] = t[i]
+                n = n + 1
+            selesai
+        selesai
+        var p = alokasi<byte>(n)
+        var hasil = irisan(p, n)
+        untuk i dalam 0 .. n lakukan
+            hasil[i] = t[i]
+        selesai
+        bebaskan(pt, ukuran)
+        kembalikan tk.TeksMilik(data: p, panjang: cacah(n))
+    selesai
+selesai
