@@ -35,12 +35,8 @@ luar "user32.dll"
     fungsi IsDialogMessageW(h: bulat, msg: *Pesan): bulat32
     fungsi TranslateAcceleratorW(h: bulat, tabel: bulat, msg: *Pesan): bulat32
     fungsi GetAncestor(h: bulat, bendera: taktanda32): bulat
-    fungsi GetKeyState(kunci: bulat32): taktanda32
-    fungsi GetNextDlgTabItem(dlg: bulat, ctl: bulat, mundur: bulat32): bulat
     fungsi GetDpiForSystem(): taktanda32
     fungsi GetDpiForWindow(h: bulat): taktanda32
-    fungsi GetSysColor(i: bulat32): taktanda32
-    fungsi GetSysColorBrush(i: bulat32): bulat
     fungsi IsWindowEnabled(h: bulat): bulat32
     fungsi SetTimer(h: bulat, id: bulat, ms: taktanda32, proc: bulat): bulat
     fungsi KillTimer(h: bulat, id: bulat): bulat32
@@ -48,7 +44,6 @@ selesai
 
 luar "gdi32.dll"
     fungsi SetBkColor(dc: bulat, c: taktanda32): taktanda32
-    fungsi SetTextColor(dc: bulat, c: taktanda32): taktanda32
 selesai
 
 # ---- Aplikasi ----
@@ -354,6 +349,12 @@ fungsi perintah(k: *d.Keadaan, h: bulat, w: bulat, l: bulat): boolan
                 antre(k, pr.JenisPeristiwa.ButirBerubah, sumber)
                 kembalikan benar
             selesai
+        kasus d.JenisObjek.Editor maka
+            # EN_CHANGE = 768.
+            jika kode == 768 maka
+                antre(k, pr.JenisPeristiwa.NilaiBerubah, sumber)
+                kembalikan benar
+            selesai
         kasus d.JenisObjek.BilahAlat maka
             # Tombol bilah memakai id butir menu.
             var butir = d.handle_dari(k, id, benar)
@@ -428,13 +429,13 @@ luar fungsi prosedur(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
             selesai
             # WM_CTLCOLORSTATIC = 312: latar teks mengikuti COLOR_WINDOW (5).
         lainnya jika pesan == 312 maka
-            SetBkColor(w, GetSysColor(5))
+            SetBkColor(w, taktanda32(api.warna_sistem(5)))
             jika IsWindowEnabled(l) != 0 maka
-                SetTextColor(w, GetSysColor(8))
+                api.warna_teks(w, api.warna_sistem(8))
             lainnya
-                SetTextColor(w, GetSysColor(17))
+                api.warna_teks(w, api.warna_sistem(17))
             selesai
-            kembalikan GetSysColorBrush(5)
+            kembalikan api.kuas_sistem(5)
             # DM_GETDEFID = 1024; DC_HASDEFID = 0x534B.
         lainnya jika pesan == 1024 maka
             jika r.id_bawaan != 0 maka
@@ -479,12 +480,6 @@ selesai
 
 # ---- Pompa ----
 
-fungsi ditekan(kunci: bulat): boolan
-    tidak_aman
-        kembalikan GetKeyState(bulat32(kunci)) bit_dan 32768 != 0
-    selesai
-selesai
-
 # Akselerator, Tab keluar dari area teks, lalu navigasi dialog.
 fungsi diurus_dialog(msg: *Pesan): boolan
     tidak_aman
@@ -504,14 +499,10 @@ fungsi diurus_dialog(msg: *Pesan): boolan
             selesai
         selesai
         # WM_KEYDOWN = 256, VK_TAB = 9, VK_CONTROL = 17, VK_SHIFT = 16.
-        jika m.pesan == 256 dan m.w == 9 dan tidak ditekan(17) maka
+        jika m.pesan == 256 dan m.w == 9 dan tidak api.ditekan(17) maka
             # WM_GETDLGCODE = 135; DLGC_WANTTAB = 2.
             jika api.kirim(m.jendela, 135, 0, 0) bit_dan 2 != 0 maka
-                var mundur = bulat32(0)
-                jika ditekan(16) maka
-                    mundur = 1
-                selesai
-                api.fokus(GetNextDlgTabItem(akar, m.jendela, mundur))
+                api.fokus(api.tab_berikut(akar, m.jendela, api.ditekan(16)))
                 kembalikan benar
             selesai
         selesai

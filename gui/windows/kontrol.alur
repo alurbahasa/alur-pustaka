@@ -323,19 +323,7 @@ selesai
 # Font lebar tetap untuk area teks; `salah` bila OS gagal.
 ekspor fungsi font_tetap(k: *d.Keadaan, h: bulat): boolan
     var s = slot(k, h, d.gol_area)
-    var r = api.rekaman_jendela(d.natif_jendela(k, s.induk))
-    tidak_aman
-        jika r.font_tetap == 0 maka
-            r.font_tetap = api.font(r.dpi, benar)
-        selesai
-        jika r.font_tetap == 0 maka
-            kembalikan salah
-        selesai
-        var q = api.rekaman_kontrol(s.natif)
-        q.tetap_font = benar
-        api.pasang_font(s.natif, r.font_tetap)
-    selesai
-    kembalikan benar
+    kembalikan api.pakai_font_tetap(d.natif_jendela(k, s.induk), s.natif)
 selesai
 
 # ---- Kursor area teks ----

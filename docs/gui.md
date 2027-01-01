@@ -29,6 +29,12 @@ Setelah `gui.tahan_penutupan(a, j, benar)`, tombol tutup hanya mengirim `Ditutup
 
 `gui.pembagi(a, j, tegak, x, y, l, t)` membuat garis yang digeser tetikus atau tombol panah. Geser mengirim `NilaiBerubah`; baca `gui.pembagi_posisi(a, p)` lalu tata panel dengan `gui.tata`.
 
+## Editor kode
+
+`gui.editor(a, j, x, y, l, t)` membuat editor bernomor baris tanpa bungkus baris. Isi, kursor, dan font memakai `teks_atur`, `teks_ambil`, `kursor_*`, dan `font_tetap`. Perubahan isi mengirim `NilaiBerubah`. Tempel selalu teks polos. Tab masuk ke isi; `Ctrl+Tab` pindah ke kontrol berikutnya.
+
+`gui.warnai(a, e, baris, kolom, n, 0xRRGGBB)` mewarnai rentang dalam satu baris; hasil `salah` bila di luar isi. Pewarnaan ikut riwayat urungkan.
+
 ## Bilah alat
 
 `gui.bilah(a, j)` membuat bilah di atas area klien. `gui.bilah_tombol(a, b, butir, isi)` mengikat tombol ke butir menu: klik mengirim `MenuDipilih`, izin mengikuti `izin_atur`. Tata kontrol di bawah `gui.bilah_tinggi(a, b)`.

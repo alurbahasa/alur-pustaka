@@ -1,0 +1,74 @@
+# Uji editor: isi, kursor, dan warna.
+impor gui.gui sebagai gui
+impor gui.peristiwa sebagai pr
+impor gui.windows.lebar sebagai lb
+impor teks sebagai tk
+
+luar "user32.dll"
+    fungsi FindWindowW(kelas: *byte, judul: *byte): bulat
+    fungsi FindWindowExW(induk: bulat, sesudah: bulat, kelas: *byte, judul: *byte): bulat
+    fungsi InvalidateRect(h: bulat, r: bulat, hapus: bulat32): bulat32
+    fungsi UpdateWindow(h: bulat): bulat32
+    fungsi GetDC(h: bulat): bulat
+    fungsi ReleaseDC(h: bulat, dc: bulat): bulat32
+    fungsi GetSysColor(i: bulat32): taktanda32
+    fungsi SendMessageW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat
+    fungsi PostMessageW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat32
+selesai
+
+luar "gdi32.dll"
+    fungsi GetPixel(dc: bulat, x: bulat32, y: bulat32): taktanda32
+selesai
+
+uji "editor: isi, kursor, warna"
+    var a = tegas gui.baru()
+    var j = tegas gui.jendela(a, "uji-editor", 0, 0, 500, 300)
+    var e = tegas gui.editor(a, j, 0, 0, 400, 200)
+    pastikan(gui.teks_atur(a, e, "satu\ndua tiga\n"), "isi")
+    var isi = gui.teks_ambil(a, e)
+    pastikan(tk.lihat(isi) == "satu\ndua tiga\n", "isi utuh")
+    tk.lepas(isi)
+    pastikan(gui.kursor_pindah(a, e, 2, 5), "pindah")
+    pastikan(gui.kursor_baris(a, e) == 2, "baris")
+    pastikan(gui.kursor_kolom(a, e) == 5, "kolom")
+    pastikan(tidak gui.kursor_pindah(a, e, 1, 6), "kolom luar")
+    pastikan(tidak gui.kursor_pindah(a, e, 4, 1), "baris luar")
+    pastikan(gui.warnai(a, e, 2, 1, 3, 16711680), "warna")
+    pastikan(tidak gui.warnai(a, e, 2, 1, 20, 0), "warna luar")
+    pastikan(gui.kursor_kolom(a, e) == 5, "seleksi tetap")
+    gui.tampilkan(a, j)
+    var kj = lb.dari_teks("AlurWindow")
+    var nj = lb.dari_teks("uji-editor")
+    var ke = lb.dari_teks("RICHEDIT50W")
+    tidak_aman
+        var nihil: *byte = penunjuk_dari_bulat(0)
+        var h = FindWindowExW(FindWindowW(kj.data, nj.data), 0, ke.data, nihil)
+        pastikan(h != 0, "editor ada")
+        # WM_PAINT = 15; margin memakai COLOR_BTNFACE = 15.
+        InvalidateRect(h, 0, 1)
+        UpdateWindow(h)
+        var dc = GetDC(h)
+        pastikan(GetPixel(dc, 1, 1) == GetSysColor(15), "margin nomor")
+        ReleaseDC(h, dc)
+        # WM_CHAR = 258, `a`; WM_CLOSE = 16.
+        SendMessageW(h, 258, 97, 0)
+        PostMessageW(FindWindowW(kj.data, nj.data), 16, 0, 0)
+    selesai
+    lb.lepas(ke)
+    lb.lepas(nj)
+    lb.lepas(kj)
+    var berubah = salah
+    selama benar lakukan
+        var q = gui.tunggu(a)
+        cocokkan q.jenis_peristiwa
+            kasus pr.JenisPeristiwa.NilaiBerubah maka
+                berubah = bulat(q.sumber) == bulat(e)
+            kasus pr.JenisPeristiwa.Ditutup maka
+                hentikan
+            kasus _ maka
+                lanjut
+        selesai
+    selesai
+    pastikan(berubah, "NilaiBerubah")
+    gui.lepas(a)
+selesai

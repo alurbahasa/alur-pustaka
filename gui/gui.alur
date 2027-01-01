@@ -8,6 +8,7 @@ impor windows.menu sebagai mn
 impor windows.pembagi sebagai pb
 impor windows.tab sebagai tb
 impor windows.dialog sebagai dl
+impor windows.editor sebagai ed
 impor opsi
 impor teks sebagai tk
 
@@ -100,16 +101,29 @@ ekspor fungsi font_tetap(a: Aplikasi, o: pr.Objek): boolan
     kembalikan kt.font_tetap(a.keadaan, bulat(o))
 selesai
 
-# Baris logis dan kolom (satuan UTF-16) mulai 1; khusus area teks.
+# Baris logis dan kolom (satuan UTF-16) mulai 1; area teks atau editor.
+fungsi editor_saja(a: Aplikasi, o: pr.Objek): boolan
+    kembalikan d.bergolongan(a.keadaan, bulat(o), d.gol_editor)
+selesai
+
 ekspor fungsi kursor_baris(a: Aplikasi, o: pr.Objek): bulat
+    jika editor_saja(a, o) maka
+        kembalikan ed.kursor_baris(a.keadaan, bulat(o))
+    selesai
     kembalikan kt.kursor_baris(a.keadaan, bulat(o))
 selesai
 
 ekspor fungsi kursor_kolom(a: Aplikasi, o: pr.Objek): bulat
+    jika editor_saja(a, o) maka
+        kembalikan ed.kursor_kolom(a.keadaan, bulat(o))
+    selesai
     kembalikan kt.kursor_kolom(a.keadaan, bulat(o))
 selesai
 
 ekspor fungsi kursor_pindah(a: Aplikasi, o: pr.Objek, baris: bulat, kolom: bulat): boolan
+    jika editor_saja(a, o) maka
+        kembalikan ed.kursor_pindah(a.keadaan, bulat(o), baris, kolom)
+    selesai
     kembalikan kt.kursor_pindah(a.keadaan, bulat(o), baris, kolom)
 selesai
 
@@ -240,6 +254,23 @@ selesai
 # `x` logis bila tegak, selain itu `y`.
 ekspor fungsi pembagi_posisi(a: Aplikasi, p: pr.Objek): bulat
     kembalikan pb.pembagi_posisi(a.keadaan, bulat(p))
+selesai
+
+# Editor kode bernomor baris (RichEdit). Ubah isi mengirim `NilaiBerubah`.
+ekspor fungsi editor(a: Aplikasi, j: pr.Objek, x: bulat, y: bulat, l: bulat, t: bulat): pr.Objek!GalatGui
+    kembalikan jadi(ed.editor(a.keadaan, bulat(j), x, y, l, t))
+selesai
+
+# Mewarnai `n` satuan UTF-16 dalam satu baris editor; `warna` = 0xRRGGBB.
+ekspor fungsi warnai(
+    a: Aplikasi,
+    e: pr.Objek,
+    baris: bulat,
+    kolom: bulat,
+    n: bulat,
+    warna: bulat,
+): boolan
+    kembalikan ed.warnai(a.keadaan, bulat(e), baris, kolom, n, warna)
 selesai
 
 # ---- Nilai ----

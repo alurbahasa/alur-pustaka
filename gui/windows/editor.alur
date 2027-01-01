@@ -1,0 +1,408 @@
+# Editor kode: RichEdit tersubkelas, tanpa bungkus baris, bernomor baris.
+# Gagal OS: 0 atau `salah`; handle basi atau salah jenis = panik.
+impor dasar sebagai d
+impor windows.api sebagai api
+impor windows.lebar sebagai lb
+
+tetap prop_proc = "AlurEditorProc"
+tetap prop_font = "AlurEditorFont"
+tetap prop_margin = "AlurEditorMargin"
+tetap prop_tinggi = "AlurEditorTinggi"
+tetap prop_gulir = "AlurEditorGulir"
+
+# Lebar margin dalam lebar angka `0`.
+tetap lebar_nomor = 6
+
+luar "kernel32.dll"
+    fungsi LoadLibraryExW(nama: *byte, berkas: bulat, bendera: taktanda32): bulat
+selesai
+
+luar "user32.dll"
+    fungsi CallWindowProcW(proc: bulat, h: bulat, m: taktanda32, w: bulat, l: bulat): bulat
+    fungsi SetPropW(h: bulat, nama: *byte, nilai: bulat): bulat32
+    fungsi GetPropW(h: bulat, nama: *byte): bulat
+    fungsi RemovePropW(h: bulat, nama: *byte): bulat
+    fungsi GetDC(h: bulat): bulat
+    fungsi ReleaseDC(h: bulat, dc: bulat): bulat32
+    fungsi FillRect(dc: bulat, r: *api.Kotak, kuas: bulat): bulat32
+    fungsi DrawTextW(dc: bulat, isi: *byte, n: bulat32, r: *api.Kotak, bendera: taktanda32): bulat32
+    fungsi InvalidateRect(h: bulat, r: *api.Kotak, hapus: bulat32): bulat32
+selesai
+
+luar "gdi32.dll"
+    fungsi SelectObject(dc: bulat, o: bulat): bulat
+    fungsi SetBkMode(dc: bulat, mode: bulat32): bulat32
+    fungsi GetTextExtentPoint32W(dc: bulat, isi: *byte, n: bulat32, ukuran: *bulat32): bulat32
+selesai
+
+fungsi prop(h: bulat, nama: teks): bulat
+    var w = lb.dari_teks(nama)
+    var nilai = 0
+    tidak_aman
+        nilai = GetPropW(h, w.data)
+    selesai
+    lb.lepas(w)
+    kembalikan nilai
+selesai
+
+fungsi prop_pasang(h: bulat, nama: teks, nilai: bulat)
+    var w = lb.dari_teks(nama)
+    tidak_aman
+        SetPropW(h, w.data, nilai)
+    selesai
+    lb.lepas(w)
+selesai
+
+fungsi prop_lepas(h: bulat, nama: teks)
+    var w = lb.dari_teks(nama)
+    tidak_aman
+        RemovePropW(h, w.data)
+    selesai
+    lb.lepas(w)
+selesai
+
+# Pesan ke prosedur asli RichEdit, tanpa melewati subkelas.
+fungsi asli(h: bulat, pesan: bulat, w: bulat, l: bulat): bulat
+    var p = prop(h, prop_proc)
+    tidak_aman
+        kembalikan CallWindowProcW(p, h, taktanda32(pesan), w, l)
+    selesai
+selesai
+
+ekspor fungsi editor(k: *d.Keadaan, j: bulat, x: bulat, y: bulat, l: bulat, t: bulat): bulat
+    var induk = d.natif_jendela(k, j)
+    var dll = lb.dari_teks("Msftedit.dll")
+    var modul = 0
+    tidak_aman
+        # LOAD_LIBRARY_SEARCH_SYSTEM32 = 2048.
+        modul = LoadLibraryExW(dll.data, 0, 2048)
+    selesai
+    lb.lepas(dll)
+    jika modul == 0 maka
+        kembalikan 0
+    selesai
+    # WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | WS_HSCROLL | ES_MULTILINE |
+    # ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_WANTRETURN; WS_EX_CLIENTEDGE = 512.
+    var wk = lb.dari_teks("RICHEDIT50W")
+    var wi = lb.dari_teks("")
+    var h = api.buat_anak(induk, 512, wk.data, wi.data, 1345392836, x, y, l, t)
+    lb.lepas(wi)
+    lb.lepas(wk)
+    jika h == 0 maka
+        kembalikan 0
+    selesai
+    # EM_SETTARGETDEVICE = 1096 (tanpa bungkus); EM_EXLIMITTEXT = 1077.
+    api.kirim(h, 1096, 0, 1)
+    api.kirim(h, 1077, 0, 16777216)
+    tidak_aman
+        prop_pasang(
+            h,
+            prop_proc,
+            api.ganti_prosedur(h, bulat_dari_penunjuk(alamat_sistem(prosedur))),
+        )
+    selesai
+    # WM_SETFONT lewat subkelas menghitung margin.
+    jika tidak api.pakai_font_tetap(induk, h) maka
+        tidak_aman
+            api.pasang_font(h, api.rekaman_jendela(induk).font)
+        selesai
+    selesai
+    # EM_SETEVENTMASK = 1093, ENM_CHANGE = 1.
+    api.kirim(h, 1093, 0, 1)
+    kembalikan d.daftarkan(k, h, j, d.JenisObjek.Editor)
+selesai
+
+# ---- Posisi ----
+
+fungsi natif(k: *d.Keadaan, h: bulat): bulat
+    kembalikan d.wajib(k, h, d.gol_editor).natif
+selesai
+
+# Akhir seleksi, satuan RichEdit (pemisah baris = 1).
+fungsi seleksi(h: bulat, akhir: boolan): bulat
+    var p = alokasi<taktanda32>(2)
+    var hasil = 0
+    tidak_aman
+        var b = penunjuk_ke<byte>(p)
+        # EM_GETSEL = 176.
+        api.kirim(h, 176, bulat_dari_penunjuk(b), bulat_dari_penunjuk(penunjuk_geser<byte>(b, 4)))
+        var u = irisan(p, 2)
+        hasil = bulat(u[0])
+        jika akhir maka
+            hasil = bulat(u[1])
+        selesai
+    selesai
+    bebaskan(p, 2)
+    kembalikan hasil
+selesai
+
+# Baris mulai 0 dari posisi karakter (EM_EXLINEFROMCHAR = 1078).
+fungsi baris_dari(h: bulat, c: bulat): bulat
+    kembalikan api.kirim(h, 1078, 0, c)
+selesai
+
+ekspor fungsi kursor_baris(k: *d.Keadaan, h: bulat): bulat
+    var t = natif(k, h)
+    kembalikan baris_dari(t, seleksi(t, benar)) + 1
+selesai
+
+ekspor fungsi kursor_kolom(k: *d.Keadaan, h: bulat): bulat
+    var t = natif(k, h)
+    var c = seleksi(t, benar)
+    # EM_LINEINDEX = 187.
+    kembalikan c - api.kirim(t, 187, baris_dari(t, c), 0) + 1
+selesai
+
+# Posisi karakter (baris, kolom) mulai 1; -1 bila di luar isi.
+fungsi titik(h: bulat, baris: bulat, kolom: bulat): bulat
+    # EM_GETLINECOUNT = 186, EM_LINEINDEX = 187, EM_LINELENGTH = 193.
+    jika baris < 1 atau kolom < 1 atau baris > api.kirim(h, 186, 0, 0) maka
+        kembalikan -1
+    selesai
+    var awal = api.kirim(h, 187, baris - 1, 0)
+    jika kolom > api.kirim(h, 193, awal, 0) + 1 maka
+        kembalikan -1
+    selesai
+    kembalikan awal + kolom - 1
+selesai
+
+ekspor fungsi kursor_pindah(k: *d.Keadaan, h: bulat, baris: bulat, kolom: bulat): boolan
+    var t = natif(k, h)
+    var c = titik(t, baris, kolom)
+    jika c < 0 maka
+        kembalikan salah
+    selesai
+    # EM_SETSEL = 177, EM_SCROLLCARET = 183.
+    api.kirim(t, 177, c, c)
+    api.kirim(t, 183, 0, 0)
+    kembalikan benar
+selesai
+
+# ---- Warna ----
+
+# Mewarnai `n` satuan dalam satu baris; `warna` = 0xRRGGBB. Seleksi dan gulir tetap.
+ekspor fungsi warnai(
+    k: *d.Keadaan,
+    h: bulat,
+    baris: bulat,
+    kolom: bulat,
+    n: bulat,
+    warna: bulat,
+): boolan
+    var t = natif(k, h)
+    var awal = titik(t, baris, kolom)
+    jika awal < 0 atau n < 1 atau titik(t, baris, kolom + n) < 0 atau warna < 0 atau warna > 16777215 maka
+        kembalikan salah
+    selesai
+    var s0 = seleksi(t, salah)
+    var s1 = seleksi(t, benar)
+    var gulir = alokasi<bulat32>(2)
+    # CHARFORMATW 92 byte.
+    var f = alokasi<taktanda32>(23)
+    var ok = salah
+    tidak_aman
+        var pg = bulat_dari_penunjuk(penunjuk_ke<byte>(gulir))
+        # EM_GETEVENTMASK = 1083, EM_SETEVENTMASK = 1093, WM_SETREDRAW = 11,
+        # EM_GETSCROLLPOS = 1245, EM_SETSCROLLPOS = 1246, EM_SETSEL = 177.
+        var topeng = api.kirim(t, 1083, 0, 0)
+        api.kirim(t, 1093, 0, 0)
+        api.kirim(t, 11, 0, 0)
+        api.kirim(t, 1245, 0, pg)
+        api.kirim(t, 177, awal, awal + n)
+        var u = irisan(f, 23)
+        u[0] = 92
+        # CFM_COLOR; COLORREF = 0x00BBGGRR.
+        u[1] = 1073741824
+        var merah = (warna geser_kanan 16) bit_dan 255
+        var hijau = warna bit_dan 65280
+        var biru = (warna bit_dan 255) geser_kiri 16
+        u[5] = taktanda32(merah bit_atau hijau bit_atau biru)
+        # EM_SETCHARFORMAT = 1092, SCF_SELECTION = 1.
+        ok = api.kirim(t, 1092, 1, bulat_dari_penunjuk(penunjuk_ke<byte>(f))) != 0
+        api.kirim(t, 177, s0, s1)
+        api.kirim(t, 1246, 0, pg)
+        api.kirim(t, 11, 1, 0)
+        api.kirim(t, 1093, 0, topeng)
+        InvalidateRect(t, penunjuk_ke<api.Kotak>(penunjuk_dari_bulat(0)), 0)
+    selesai
+    bebaskan(f, 23)
+    bebaskan(gulir, 2)
+    kembalikan ok
+selesai
+
+# ---- Nomor baris ----
+
+# Margin kiri mengikuti lebar angka font.
+fungsi atur_margin(h: bulat, font: bulat)
+    var nol = lb.dari_teks("0")
+    var u = alokasi<bulat32>(2)
+    var lebar = 0
+    var tinggi = 0
+    tidak_aman
+        var dc = GetDC(h)
+        var lama = SelectObject(dc, font)
+        GetTextExtentPoint32W(dc, nol.data, 1, u)
+        SelectObject(dc, lama)
+        ReleaseDC(h, dc)
+        var ukuran = irisan(u, 2)
+        lebar = bulat(ukuran[0]) * lebar_nomor
+        tinggi = bulat(ukuran[1])
+    selesai
+    bebaskan(u, 2)
+    lb.lepas(nol)
+    prop_pasang(h, prop_font, font)
+    prop_pasang(h, prop_margin, lebar)
+    prop_pasang(h, prop_tinggi, tinggi)
+    # EM_SETMARGINS = 211, EC_LEFTMARGIN = 1.
+    asli(h, 211, 1, lebar)
+selesai
+
+fungsi gambar_nomor(h: bulat)
+    var margin = prop(h, prop_margin)
+    var tinggi = prop(h, prop_tinggi)
+    var font = prop(h, prop_font)
+    jika margin == 0 maka
+        kembalikan
+    selesai
+    var klien = api.area_klien(h)
+    var titik_layar = alokasi<bulat32>(2)
+    tidak_aman
+        var dc = GetDC(h)
+        var kotak = api.Kotak(kiri: 0, atas: 0, kanan: bulat32(margin), bawah: klien.bawah)
+        # COLOR_BTNFACE = 15, COLOR_GRAYTEXT = 17, TRANSPARENT = 1.
+        FillRect(dc, &kotak, api.kuas_sistem(15))
+        var lama = SelectObject(dc, font)
+        SetBkMode(dc, 1)
+        api.warna_teks(dc, api.warna_sistem(17))
+        # EM_GETFIRSTVISIBLELINE = 206, EM_GETLINECOUNT = 186.
+        var i = asli(h, 206, 0, 0)
+        var n = asli(h, 186, 0, 0)
+        var pt = bulat_dari_penunjuk(penunjuk_ke<byte>(titik_layar))
+        selama i < n lakukan
+            # EM_LINEINDEX = 187, EM_POSFROMCHAR = 214.
+            asli(h, 214, pt, asli(h, 187, i, 0))
+            var atas = bulat(irisan(titik_layar, 2)[1])
+            jika atas >= bulat(klien.bawah) maka
+                hentikan
+            selesai
+            var angka = ke_angka(i + 1)
+            var r = api.Kotak(
+                kiri: 0,
+                atas: bulat32(atas),
+                kanan: bulat32(margin - margin / lebar_nomor / 2),
+                bawah: bulat32(atas + tinggi),
+            )
+            # DT_RIGHT | DT_NOPREFIX = 2050.
+            DrawTextW(dc, angka.data, -1, &r, 2050)
+            lb.lepas(angka)
+            i = i + 1
+        selesai
+        SelectObject(dc, lama)
+        ReleaseDC(h, dc)
+    selesai
+    bebaskan(titik_layar, 2)
+selesai
+
+# Bilangan positif sebagai UTF-16 berakhiran NUL.
+fungsi ke_angka(n: bulat): lb.Lebar
+    var digit = 0
+    var sisa = n
+    selama sisa > 0 lakukan
+        digit = digit + 1
+        sisa = sisa / 10
+    selesai
+    var w = lb.penyangga(digit + 1)
+    tidak_aman
+        var u = irisan(w.data, w.ukuran)
+        sisa = n
+        var i = digit - 1
+        selama i >= 0 lakukan
+            u[2 * i] = byte(48 + sisa % 10)
+            sisa = sisa / 10
+            i = i - 1
+        selesai
+    selesai
+    kembalikan w
+selesai
+
+# Margin digambar ulang bila gulir atau jumlah baris berubah.
+fungsi periksa_gulir(h: bulat)
+    var u = alokasi<bulat32>(2)
+    var kini = 0
+    tidak_aman
+        # EM_GETSCROLLPOS = 1245, EM_GETLINECOUNT = 186.
+        asli(h, 1245, 0, bulat_dari_penunjuk(penunjuk_ke<byte>(u)))
+        kini = bulat(irisan(u, 2)[1]) * 16777216 + asli(h, 186, 0, 0)
+    selesai
+    bebaskan(u, 2)
+    jika kini != prop(h, prop_gulir) maka
+        prop_pasang(h, prop_gulir, kini)
+        var kotak = api.area_klien(h)
+        kotak.kanan = bulat32(prop(h, prop_margin))
+        tidak_aman
+            InvalidateRect(h, &kotak, 0)
+        selesai
+    selesai
+selesai
+
+fungsi lepas_subkelas(h: bulat)
+    api.ganti_prosedur(h, prop(h, prop_proc))
+    prop_lepas(h, prop_proc)
+    prop_lepas(h, prop_font)
+    prop_lepas(h, prop_margin)
+    prop_lepas(h, prop_tinggi)
+    prop_lepas(h, prop_gulir)
+selesai
+
+# Tempel sebagai teks polos (EM_PASTESPECIAL = 1088, CF_UNICODETEXT = 13).
+fungsi tempel(h: bulat)
+    asli(h, 1088, 13, 0)
+selesai
+
+luar fungsi prosedur(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
+    var pesan = bulat(m)
+    tidak_aman
+        # WM_NCDESTROY = 130.
+        jika pesan == 130 maka
+            var hasil = asli(h, pesan, w, l)
+            lepas_subkelas(h)
+            kembalikan hasil
+        selesai
+        # WM_GETDLGCODE = 135: DLGC_WANTARROWS | DLGC_WANTALLKEYS | DLGC_WANTCHARS; Tab masuk isi.
+        jika pesan == 135 maka
+            kembalikan 133
+        selesai
+        # WM_KEYDOWN = 256; VK_TAB = 9, VK_INSERT = 45, `V` = 86, VK_SHIFT = 16, VK_CONTROL = 17.
+        jika pesan == 256 maka
+            # Ctrl+Tab keluar dari editor.
+            jika w == 9 dan api.ditekan(17) maka
+                api.fokus(api.tab_berikut(api.induk_dari(h), h, api.ditekan(16)))
+                kembalikan 0
+            selesai
+            jika (w == 86 dan api.ditekan(17)) atau (w == 45 dan api.ditekan(16)) maka
+                tempel(h)
+                periksa_gulir(h)
+                kembalikan 0
+            selesai
+        selesai
+        # WM_PASTE = 770.
+        jika pesan == 770 maka
+            tempel(h)
+            periksa_gulir(h)
+            kembalikan 0
+        selesai
+        # WM_SETFONT = 48.
+        jika pesan == 48 maka
+            var hasil = asli(h, pesan, w, l)
+            atur_margin(h, w)
+            kembalikan hasil
+        selesai
+        var hasil = asli(h, pesan, w, l)
+        periksa_gulir(h)
+        # WM_PAINT = 15.
+        jika pesan == 15 maka
+            gambar_nomor(h)
+        selesai
+        kembalikan hasil
+    selesai
+selesai

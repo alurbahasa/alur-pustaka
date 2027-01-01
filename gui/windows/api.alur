@@ -49,6 +49,11 @@ luar "user32.dll"
         t: bulat32,
         bendera: taktanda32,
     ): bulat32
+    fungsi GetParent(h: bulat): bulat
+    fungsi GetKeyState(kunci: bulat32): taktanda32
+    fungsi GetNextDlgTabItem(dlg: bulat, ctl: bulat, mundur: bulat32): bulat
+    fungsi GetSysColor(i: bulat32): taktanda32
+    fungsi GetSysColorBrush(i: bulat32): bulat
     fungsi SystemParametersInfoForDpi(
         aksi: taktanda32,
         param: taktanda32,
@@ -64,6 +69,7 @@ selesai
 
 luar "gdi32.dll"
     fungsi CreateFontIndirectW(lf: *byte): bulat
+    fungsi SetTextColor(dc: bulat, c: taktanda32): taktanda32
     fungsi DeleteObject(o: bulat): bulat32
 selesai
 
@@ -348,6 +354,72 @@ ekspor fungsi hapus_font(f: bulat)
         tidak_aman
             DeleteObject(f)
         selesai
+    selesai
+selesai
+
+# Memakai font tetap jendela untuk area teks atau editor; `salah` bila OS gagal.
+ekspor fungsi pakai_font_tetap(induk: bulat, h: bulat): boolan
+    var r = rekaman_jendela(induk)
+    tidak_aman
+        jika r.font_tetap == 0 maka
+            r.font_tetap = font(r.dpi, benar)
+        selesai
+        jika r.font_tetap == 0 maka
+            kembalikan salah
+        selesai
+        var q = rekaman_kontrol(h)
+        q.tetap_font = benar
+        pasang_font(h, r.font_tetap)
+    selesai
+    kembalikan benar
+selesai
+
+# ---- Induk, kunci, warna, dan subkelas ----
+
+ekspor fungsi induk_dari(h: bulat): bulat
+    tidak_aman
+        kembalikan GetParent(h)
+    selesai
+selesai
+
+ekspor fungsi ditekan(kunci: bulat): boolan
+    tidak_aman
+        kembalikan GetKeyState(bulat32(kunci)) bit_dan 32768 != 0
+    selesai
+selesai
+
+ekspor fungsi tab_berikut(dialog: bulat, kontrol: bulat, mundur: boolan): bulat
+    var m = bulat32(0)
+    jika mundur maka
+        m = 1
+    selesai
+    tidak_aman
+        kembalikan GetNextDlgTabItem(dialog, kontrol, m)
+    selesai
+selesai
+
+ekspor fungsi warna_sistem(i: bulat): bulat
+    tidak_aman
+        kembalikan bulat(GetSysColor(bulat32(i)))
+    selesai
+selesai
+
+ekspor fungsi kuas_sistem(i: bulat): bulat
+    tidak_aman
+        kembalikan GetSysColorBrush(bulat32(i))
+    selesai
+selesai
+
+ekspor fungsi warna_teks(dc: bulat, warna: bulat)
+    tidak_aman
+        SetTextColor(dc, taktanda32(warna))
+    selesai
+selesai
+
+# GWLP_WNDPROC = -4; hasil prosedur lama.
+ekspor fungsi ganti_prosedur(h: bulat, proc: bulat): bulat
+    tidak_aman
+        kembalikan SetWindowLongPtrW(h, -4, proc)
     selesai
 selesai
 
