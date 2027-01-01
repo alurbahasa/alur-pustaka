@@ -5,22 +5,6 @@ impor windows.lebar sebagai lb
 impor opsi
 impor peristiwa sebagai pr ambil Objek
 
-# WNDCLASSEXW.
-rekaman KelasJendela
-    ukuran: taktanda32
-    gaya: taktanda32
-    proc: *byte
-    ekstra_kelas: bulat32
-    ekstra_jendela: bulat32
-    inst: bulat
-    ikon: bulat
-    kursor: bulat
-    latar: bulat
-    menu: bulat
-    nama: *byte
-    ikon_kecil: bulat
-selesai
-
 # NMHDR.
 rekaman Pemberitahuan
     jendela: bulat
@@ -41,15 +25,8 @@ selesai
 
 tetap kelas_jendela = "AlurWindow"
 
-luar "kernel32.dll"
-    fungsi GetLastError(): taktanda32
-selesai
-
 luar "user32.dll"
     fungsi SetProcessDpiAwarenessContext(konteks: bulat): bulat32
-    fungsi RegisterClassExW(kelas: *KelasJendela): taktanda32
-    fungsi LoadCursorW(inst: bulat, nama: bulat): bulat
-    fungsi DefWindowProcW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat
     fungsi UpdateWindow(h: bulat): bulat32
     fungsi PostMessageW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat32
     fungsi GetMessageW(msg: *Pesan, h: bulat, a: taktanda32, b: taktanda32): bulat32
@@ -59,14 +36,12 @@ luar "user32.dll"
     fungsi TranslateAcceleratorW(h: bulat, tabel: bulat, msg: *Pesan): bulat32
     fungsi GetAncestor(h: bulat, bendera: taktanda32): bulat
     fungsi GetKeyState(kunci: bulat32): taktanda32
-    fungsi SetFocus(h: bulat): bulat
     fungsi GetNextDlgTabItem(dlg: bulat, ctl: bulat, mundur: bulat32): bulat
     fungsi GetDpiForSystem(): taktanda32
     fungsi GetDpiForWindow(h: bulat): taktanda32
     fungsi GetSysColor(i: bulat32): taktanda32
     fungsi GetSysColorBrush(i: bulat32): bulat
     fungsi IsWindowEnabled(h: bulat): bulat32
-    fungsi GetClientRect(h: bulat, r: *api.Kotak): bulat32
     fungsi SetTimer(h: bulat, id: bulat, ms: taktanda32, proc: bulat): bulat
     fungsi KillTimer(h: bulat, id: bulat): bulat32
 selesai
@@ -102,23 +77,8 @@ fungsi daftar_kelas(): boolan
     var nama = lb.dari_teks(kelas_jendela)
     var ok = salah
     tidak_aman
-        var kelas = KelasJendela(
-            ukuran: 80,
-            gaya: 0,
-            proc: alamat_sistem(prosedur),
-            ekstra_kelas: 0,
-            ekstra_jendela: 0,
-            inst: api.instans(),
-            ikon: 0,
-            # IDC_ARROW = 32512; latar COLOR_WINDOW + 1.
-            kursor: LoadCursorW(0, 32512),
-            latar: 6,
-            menu: 0,
-            nama: nama.data,
-            ikon_kecil: 0,
-        )
-        # ERROR_CLASS_ALREADY_EXISTS = 1410. Windows menyalin nama kelas.
-        ok = RegisterClassExW(&kelas) != 0 atau GetLastError() == 1410
+        # IDC_ARROW = 32512; latar COLOR_WINDOW + 1.
+        ok = api.daftar_kelas(nama.data, alamat_sistem(prosedur), 32512, 6)
     selesai
     lb.lepas(nama)
     kembalikan ok
@@ -203,13 +163,10 @@ selesai
 # Sisi area klien dalam satuan logis.
 fungsi sisi_klien(k: *d.Keadaan, j: bulat, mendatar: boolan): bulat
     var h = d.natif_jendela(k, j)
-    var kotak = api.Kotak(kiri: 0, atas: 0, kanan: 0, bawah: 0)
+    var kotak = api.area_klien(h)
     var dpi = 0
     tidak_aman
         dpi = api.rekaman_jendela(h).dpi
-        jika GetClientRect(h, &kotak) == 0 maka
-            kembalikan 0
-        selesai
     selesai
     var n = bulat(kotak.bawah)
     jika mendatar maka
@@ -454,7 +411,7 @@ selesai
 luar fungsi prosedur(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
     tidak_aman
         jika tidak api.berekaman(h) maka
-            kembalikan DefWindowProcW(h, taktanda32(m), w, l)
+            kembalikan api.proses_bawaan(h, bulat(m), w, l)
         selesai
         var r = api.rekaman_jendela(h)
         var k = penunjuk_ke<d.Keadaan>(r.keadaan)
@@ -516,7 +473,7 @@ luar fungsi prosedur(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
             bersihkan(h)
             kembalikan 0
         selesai
-        kembalikan DefWindowProcW(h, taktanda32(m), w, l)
+        kembalikan api.proses_bawaan(h, bulat(m), w, l)
     selesai
 selesai
 
@@ -554,7 +511,7 @@ fungsi diurus_dialog(msg: *Pesan): boolan
                 jika ditekan(16) maka
                     mundur = 1
                 selesai
-                SetFocus(GetNextDlgTabItem(akar, m.jendela, mundur))
+                api.fokus(GetNextDlgTabItem(akar, m.jendela, mundur))
                 kembalikan benar
             selesai
         selesai

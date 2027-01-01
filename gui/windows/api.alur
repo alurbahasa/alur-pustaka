@@ -9,6 +9,7 @@ ekspor tetap anak = 5
 
 luar "kernel32.dll"
     fungsi GetModuleHandleW(nama: bulat): bulat
+    fungsi GetLastError(): taktanda32
 selesai
 
 luar "user32.dll"
@@ -32,6 +33,12 @@ luar "user32.dll"
     fungsi GetWindow(h: bulat, cmd: taktanda32): bulat
     fungsi ShowWindow(h: bulat, cmd: bulat32): bulat32
     fungsi DestroyWindow(h: bulat): bulat32
+    fungsi RegisterClassExW(kelas: *KelasJendela): taktanda32
+    fungsi LoadCursorW(inst: bulat, nama: bulat): bulat
+    fungsi DefWindowProcW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat
+    fungsi SetFocus(h: bulat): bulat
+    fungsi GetWindowLongW(h: bulat, indeks: bulat32): bulat32
+    fungsi GetClientRect(h: bulat, r: *Kotak): bulat32
     fungsi DestroyAcceleratorTable(tabel: bulat): bulat32
     fungsi SetWindowPos(
         h: bulat,
@@ -58,6 +65,22 @@ selesai
 luar "gdi32.dll"
     fungsi CreateFontIndirectW(lf: *byte): bulat
     fungsi DeleteObject(o: bulat): bulat32
+selesai
+
+# WNDCLASSEXW.
+rekaman KelasJendela
+    ukuran: taktanda32
+    gaya: taktanda32
+    proc: *byte
+    ekstra_kelas: bulat32
+    ekstra_jendela: bulat32
+    inst: bulat
+    ikon: bulat
+    kursor: bulat
+    latar: bulat
+    menu: bulat
+    nama: *byte
+    ikon_kecil: bulat
 selesai
 
 # RECT.
@@ -231,6 +254,59 @@ ekspor fungsi buat_anak(
         pasang_font(h, r.font)
     selesai
     kembalikan h
+selesai
+
+# ---- Kelas dan pesan ----
+
+# `kursor`: id IDC_*; `latar`: indeks warna sistem + 1. Kelas yang sudah ada dianggap berhasil.
+ekspor fungsi daftar_kelas(nama: *byte, proc: *byte, kursor: bulat, latar: bulat): boolan
+    var inst = instans()
+    tidak_aman
+        var kelas = KelasJendela(
+            ukuran: 80,
+            gaya: 0,
+            proc: proc,
+            ekstra_kelas: 0,
+            ekstra_jendela: 0,
+            inst: inst,
+            ikon: 0,
+            kursor: LoadCursorW(0, kursor),
+            latar: latar,
+            menu: 0,
+            nama: nama,
+            ikon_kecil: 0,
+        )
+        # ERROR_CLASS_ALREADY_EXISTS = 1410. Windows menyalin nama kelas.
+        kembalikan RegisterClassExW(&kelas) != 0 atau GetLastError() == 1410
+    selesai
+selesai
+
+ekspor fungsi proses_bawaan(h: bulat, pesan: bulat, w: bulat, l: bulat): bulat
+    tidak_aman
+        kembalikan DefWindowProcW(h, taktanda32(pesan), w, l)
+    selesai
+selesai
+
+ekspor fungsi fokus(h: bulat)
+    tidak_aman
+        SetFocus(h)
+    selesai
+selesai
+
+# GWL_STYLE = -16.
+ekspor fungsi gaya(h: bulat): bulat
+    tidak_aman
+        kembalikan bulat(GetWindowLongW(h, -16))
+    selesai
+selesai
+
+# Area klien dalam piksel; nol bila gagal.
+ekspor fungsi area_klien(h: bulat): Kotak
+    var kotak = Kotak(kiri: 0, atas: 0, kanan: 0, bawah: 0)
+    tidak_aman
+        GetClientRect(h, &kotak)
+    selesai
+    kembalikan kotak
 selesai
 
 # ---- Font ----

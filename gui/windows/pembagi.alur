@@ -1,0 +1,185 @@
+# Pembagi panel: garis yang digeser. Gagal OS: 0; handle basi atau salah jenis = panik.
+impor dasar sebagai d
+impor windows.api sebagai api
+impor windows.lebar sebagai lb
+impor peristiwa sebagai pr ambil Objek
+
+tetap kelas_tegak = "AlurPembagiTegak"
+tetap kelas_datar = "AlurPembagiDatar"
+
+# Langkah panah dalam satuan logis.
+tetap langkah_panah = 8
+
+luar "user32.dll"
+    fungsi SetCapture(h: bulat): bulat
+    fungsi GetCapture(): bulat
+    fungsi ReleaseCapture(): bulat32
+    fungsi GetParent(h: bulat): bulat
+selesai
+
+ekspor fungsi pembagi(
+    k: *d.Keadaan,
+    j: bulat,
+    tegak: boolan,
+    x: bulat,
+    y: bulat,
+    l: bulat,
+    t: bulat,
+): bulat
+    var induk = d.natif_jendela(k, j)
+    # IDC_SIZEWE = 32644, IDC_SIZENS = 32645.
+    var nama = kelas_datar
+    var kursor = 32645
+    # WS_CHILD | WS_VISIBLE = 1342177280; WS_CLIPSIBLINGS = 67108864;
+    # WS_TABSTOP = 65536; WS_GROUP = 131072; bit 1 = tegak (milik kelas).
+    var gaya = 1409482752
+    jika tegak maka
+        nama = kelas_tegak
+        kursor = 32644
+        gaya = gaya + 1
+    selesai
+    var wk = lb.dari_teks(nama)
+    var wi = lb.dari_teks("")
+    var h = 0
+    tidak_aman
+        # Latar COLOR_BTNFACE + 1.
+        jika api.daftar_kelas(wk.data, alamat_sistem(prosedur), kursor, 16) maka
+            h = api.buat_anak(induk, 0, wk.data, wi.data, gaya, x, y, l, t)
+        selesai
+    selesai
+    lb.lepas(wi)
+    lb.lepas(wk)
+    jika h == 0 maka
+        kembalikan 0
+    selesai
+    kembalikan d.daftarkan(k, h, j, d.JenisObjek.Pembagi)
+selesai
+
+fungsi tegak_kah(h: bulat): boolan
+    kembalikan api.gaya(h) bit_dan 1 != 0
+selesai
+
+ekspor fungsi pembagi_posisi(k: *d.Keadaan, p: bulat): bulat
+    var h = d.wajib(k, p, d.gol_pembagi).natif
+    tidak_aman
+        var q = api.rekaman_kontrol(h)
+        jika tegak_kah(h) maka
+            kembalikan q.x
+        selesai
+        kembalikan q.y
+    selesai
+selesai
+
+# Menggeser `selisih` satuan logis di dalam area klien, lalu mengantre `NilaiBerubah`.
+fungsi geser(h: bulat, selisih: bulat)
+    tidak_aman
+        var induk = GetParent(h)
+        var r = api.rekaman_jendela(induk)
+        var q = api.rekaman_kontrol(h)
+        var klien = api.area_klien(induk)
+        var tegak = tegak_kah(h)
+        var lama = q.y
+        var maks = d.logis(bulat(klien.bawah), r.dpi) - q.tinggi
+        jika tegak maka
+            lama = q.x
+            maks = d.logis(bulat(klien.kanan), r.dpi) - q.lebar
+        selesai
+        var baru = lama + selisih
+        jika baru > maks maka
+            baru = maks
+        selesai
+        jika baru < 0 maka
+            baru = 0
+        selesai
+        jika baru == lama maka
+            kembalikan
+        selesai
+        jika tegak maka
+            q.x = baru
+        lainnya
+            q.y = baru
+        selesai
+        api.posisi(
+            h,
+            api.piksel(q.x, r.dpi),
+            api.piksel(q.y, r.dpi),
+            api.piksel(q.lebar, r.dpi),
+            api.piksel(q.tinggi, r.dpi),
+            20,
+        )
+        var k = penunjuk_ke<d.Keadaan>(r.keadaan)
+        var sumber = d.handle_dari(k, h, salah)
+        jika sumber != 0 maka
+            d.antre(
+                k,
+                pr.Peristiwa(jenis_peristiwa: pr.JenisPeristiwa.NilaiBerubah, sumber: Objek(sumber)),
+            )
+        selesai
+    selesai
+selesai
+
+# Geser tetikus: titik tengah pembagi mengikuti penunjuk.
+fungsi seret(h: bulat, l: bulat)
+    tidak_aman
+        var q = api.rekaman_kontrol(h)
+        var dpi = api.rekaman_jendela(GetParent(h)).dpi
+        var n = (l geser_kanan 16) bit_dan 65535
+        var tebal = q.tinggi
+        jika tegak_kah(h) maka
+            n = l bit_dan 65535
+            tebal = q.lebar
+        selesai
+        # Koordinat bertanda 16 bit.
+        jika n >= 32768 maka
+            n = n - 65536
+        selesai
+        var selisih = n - d.skala(tebal, dpi) / 2
+        jika selisih < 0 maka
+            geser(h, -d.logis(-selisih, dpi))
+        lainnya
+            geser(h, d.logis(selisih, dpi))
+        selesai
+    selesai
+selesai
+
+luar fungsi prosedur(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
+    var pesan = bulat(m)
+    tidak_aman
+        # WM_GETDLGCODE = 135; DLGC_WANTARROWS = 1.
+        jika pesan == 135 maka
+            kembalikan 1
+        selesai
+        # WM_LBUTTONDOWN = 513.
+        jika pesan == 513 maka
+            api.fokus(h)
+            SetCapture(h)
+            kembalikan 0
+        selesai
+        # WM_MOUSEMOVE = 512.
+        jika pesan == 512 dan GetCapture() == h maka
+            seret(h, l)
+            kembalikan 0
+        selesai
+        # WM_LBUTTONUP = 514.
+        jika pesan == 514 maka
+            ReleaseCapture()
+            kembalikan 0
+        selesai
+        # WM_KEYDOWN = 256; VK_LEFT = 37, VK_UP = 38, VK_RIGHT = 39, VK_DOWN = 40.
+        jika pesan == 256 maka
+            var mundur = 38
+            jika tegak_kah(h) maka
+                mundur = 37
+            selesai
+            jika w == mundur maka
+                geser(h, -langkah_panah)
+                kembalikan 0
+            selesai
+            jika w == mundur + 2 maka
+                geser(h, langkah_panah)
+                kembalikan 0
+            selesai
+        selesai
+    selesai
+    kembalikan api.proses_bawaan(h, pesan, w, l)
+selesai

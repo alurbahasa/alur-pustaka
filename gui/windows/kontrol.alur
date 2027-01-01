@@ -5,7 +5,6 @@ impor windows.lebar sebagai lb
 impor teks sebagai tk
 
 luar "user32.dll"
-    fungsi GetWindowLongW(h: bulat, indeks: bulat32): bulat32
     fungsi SetWindowLongW(h: bulat, indeks: bulat32, nilai: bulat32): bulat32
     fungsi GetDlgCtrlID(h: bulat): bulat32
     fungsi SetWindowTextW(h: bulat, isi: *byte): bulat32
@@ -15,16 +14,9 @@ selesai
 
 # ---- Pembuatan ----
 
-fungsi gaya(h: bulat): bulat
-    tidak_aman
-        # GWL_STYLE = -16.
-        kembalikan bulat(GetWindowLongW(h, -16))
-    selesai
-selesai
-
 # BS_AUTORADIOBUTTON = 9 pada BS_TYPEMASK = 15.
 fungsi radio(h: bulat): boolan
-    kembalikan h != 0 dan gaya(h) bit_dan 15 == 9
+    kembalikan h != 0 dan api.gaya(h) bit_dan 15 == 9
 selesai
 
 # Apakah kontrol terakhir jendela (papan status dilewati) tombol pilihan.
@@ -242,7 +234,7 @@ selesai
 # BM_SETCHECK tidak mengosongkan anggota grup lain; grup dibatasi WS_GROUP.
 fungsi kosongkan_grup(h: bulat)
     var awal = h
-    selama gaya(awal) bit_dan 131072 == 0 lakukan
+    selama api.gaya(awal) bit_dan 131072 == 0 lakukan
         var lalu = api.tetangga(awal, api.sebelum)
         jika lalu == 0 maka
             hentikan
@@ -255,7 +247,7 @@ fungsi kosongkan_grup(h: bulat)
             api.kirim(c, 241, 0, 0)
         selesai
         c = api.tetangga(c, api.berikut)
-        jika c != 0 dan gaya(c) bit_dan 131072 != 0 maka
+        jika c != 0 dan api.gaya(c) bit_dan 131072 != 0 maka
             hentikan
         selesai
     selesai
@@ -265,7 +257,7 @@ selesai
 
 # Kontrol saja: bukan jendela, menu, pewaktu, atau papan status.
 fungsi slot_kontrol(k: *d.Keadaan, h: bulat): d.Slot
-    var s = slot(k, h, d.berteks + d.berkeadaan + d.berbutir)
+    var s = slot(k, h, d.berteks + d.berkeadaan + d.berbutir + d.gol_pembagi)
     pastikan(s.induk != 0, "gui: handle bukan kontrol")
     kembalikan s
 selesai
@@ -283,8 +275,8 @@ ekspor fungsi hancurkan(k: *d.Keadaan, h: bulat)
         selesai
         # Awal grup (WS_GROUP) diwariskan ke kontrol berikutnya.
         var lanjutan = api.tetangga(s.natif, api.berikut)
-        jika gaya(s.natif) bit_dan 131072 != 0 dan lanjutan != 0 maka
-            SetWindowLongW(lanjutan, -16, bulat32(gaya(lanjutan) bit_atau 131072))
+        jika api.gaya(s.natif) bit_dan 131072 != 0 dan lanjutan != 0 maka
+            SetWindowLongW(lanjutan, -16, bulat32(api.gaya(lanjutan) bit_atau 131072))
         selesai
         bebaskan(api.rekaman_kontrol(s.natif), 1)
         api.lepas_rekaman(s.natif)

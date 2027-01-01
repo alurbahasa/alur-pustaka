@@ -25,6 +25,10 @@ Setelah `gui.tahan_penutupan(a, j, benar)`, tombol tutup hanya mengirim `Ditutup
 
 `gui.tab_dokumen(a, j, x, y, l, t)` membuat deretan tab. Isi diatur dengan `butir_*` dan `butir_hapus`; ganti tab mengirim `ButirBerubah`. Menghapus tab terpilih mengosongkan pilihan. Taruh isi tiap tab di bawah deretan, jangan menimpanya.
 
+## Pembagi panel
+
+`gui.pembagi(a, j, tegak, x, y, l, t)` membuat garis yang digeser tetikus atau tombol panah. Geser mengirim `NilaiBerubah`; baca `gui.pembagi_posisi(a, p)` lalu tata panel dengan `gui.tata`.
+
 ## Bilah alat
 
 `gui.bilah(a, j)` membuat bilah di atas area klien. `gui.bilah_tombol(a, b, butir, isi)` mengikat tombol ke butir menu: klik mengirim `MenuDipilih`, izin mengikuti `izin_atur`. Tata kontrol di bawah `gui.bilah_tinggi(a, b)`.

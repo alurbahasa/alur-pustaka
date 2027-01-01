@@ -5,6 +5,7 @@ impor windows.bilah sebagai bl
 impor windows.jendela sebagai jd
 impor windows.kontrol sebagai kt
 impor windows.menu sebagai mn
+impor windows.pembagi sebagai pb
 impor windows.tab sebagai tb
 impor windows.dialog sebagai dl
 impor opsi
@@ -221,6 +222,24 @@ selesai
 # Deretan tab saja; aplikasi menata dan menampilkan isi tiap tab di bawahnya.
 ekspor fungsi tab_dokumen(a: Aplikasi, j: pr.Objek, x: bulat, y: bulat, l: bulat, t: bulat): pr.Objek!GalatGui
     kembalikan jadi(tb.tab_dokumen(a.keadaan, bulat(j), x, y, l, t))
+selesai
+
+# Garis geser; `tegak` = digeser kiri-kanan. Geser mengirim `NilaiBerubah`; tata panel dengan `tata`.
+ekspor fungsi pembagi(
+    a: Aplikasi,
+    j: pr.Objek,
+    tegak: boolan,
+    x: bulat,
+    y: bulat,
+    l: bulat,
+    t: bulat,
+): pr.Objek!GalatGui
+    kembalikan jadi(pb.pembagi(a.keadaan, bulat(j), tegak, x, y, l, t))
+selesai
+
+# `x` logis bila tegak, selain itu `y`.
+ekspor fungsi pembagi_posisi(a: Aplikasi, p: pr.Objek): bulat
+    kembalikan pb.pembagi_posisi(a.keadaan, bulat(p))
 selesai
 
 # ---- Nilai ----
