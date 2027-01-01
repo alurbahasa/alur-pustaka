@@ -1,0 +1,308 @@
+# Menu dan akselerator. Gagal OS: 0 atau `salah`; handle basi atau salah jenis = panik.
+# Menu hancur bersama jendelanya; tabel akselerator milik rekaman jendela.
+impor dasar sebagai d
+impor windows.api sebagai api
+impor windows.lebar sebagai lb
+impor daftar sebagai df
+impor opsi
+impor teks sebagai tk
+
+# Id perintah butir = indeks slot + dasar; 1 dan 2 milik IDOK dan IDCANCEL.
+tetap id_dasar = 100
+tetap id_maks = 65535
+
+luar "user32.dll"
+    fungsi CreateMenu(): bulat
+    fungsi CreatePopupMenu(): bulat
+    fungsi GetMenu(h: bulat): bulat
+    fungsi SetMenu(h: bulat, menu: bulat): bulat32
+    fungsi DestroyMenu(menu: bulat): bulat32
+    fungsi DrawMenuBar(h: bulat): bulat32
+    fungsi AppendMenuW(menu: bulat, bendera: taktanda32, id: bulat, isi: *byte): bulat32
+    fungsi EnableMenuItem(menu: bulat, id: taktanda32, bendera: taktanda32): bulat32
+    fungsi CheckMenuItem(menu: bulat, id: taktanda32, bendera: taktanda32): bulat32
+    fungsi GetMenuState(menu: bulat, id: taktanda32, bendera: taktanda32): bulat32
+    fungsi CopyAcceleratorTableW(tabel: bulat, tujuan: *byte, jumlah: bulat32): bulat32
+    fungsi CreateAcceleratorTableW(isi: *byte, jumlah: bulat32): bulat
+    fungsi DestroyAcceleratorTable(tabel: bulat): bulat32
+selesai
+
+fungsi slot_menu(k: *d.Keadaan, h: bulat): d.Slot
+    var s = opsi.buka(d.cari(k, h))
+    cocokkan s.jenis_objek
+        kasus d.JenisObjek.Menu maka
+            kembalikan s
+        kasus _ maka
+            pastikan(salah, "gui: handle bukan menu")
+            kembalikan s
+    selesai
+selesai
+
+fungsi slot_butir(k: *d.Keadaan, h: bulat): d.Slot
+    var s = opsi.buka(d.cari(k, h))
+    cocokkan s.jenis_objek
+        kasus d.JenisObjek.ButirMenu maka
+            kembalikan s
+        kasus _ maka
+            pastikan(salah, "gui: handle bukan butir menu")
+            kembalikan s
+    selesai
+selesai
+
+# Objek native jendela pemilik menu.
+fungsi pemilik(k: *d.Keadaan, s: d.Slot): bulat
+    var t = s
+    selama t.induk != 0 lakukan
+        t = opsi.buka(d.cari(k, t.induk))
+    selesai
+    kembalikan t.natif
+selesai
+
+fungsi gambar(h: bulat)
+    tidak_aman
+        DrawMenuBar(h)
+    selesai
+selesai
+
+# Satu bar per jendela; 0 bila sudah ada atau gagal.
+ekspor fungsi menu_bar(k: *d.Keadaan, j: bulat): bulat
+    var h = d.natif_jendela(k, j)
+    var m = 0
+    tidak_aman
+        jika GetMenu(h) != 0 maka
+            kembalikan 0
+        selesai
+        m = CreateMenu()
+        jika m == 0 maka
+            kembalikan 0
+        selesai
+        jika SetMenu(h, m) == 0 maka
+            DestroyMenu(m)
+            kembalikan 0
+        selesai
+    selesai
+    gambar(h)
+    kembalikan d.daftarkan(k, m, j, d.JenisObjek.Menu)
+selesai
+
+# Menu turun di bar, atau submenu di menu turun.
+ekspor fungsi menu(k: *d.Keadaan, induk: bulat, isi: teks): bulat
+    var s = slot_menu(k, induk)
+    var w = lb.dari_teks(isi)
+    var m = 0
+    tidak_aman
+        m = CreatePopupMenu()
+        # MF_POPUP = 16.
+        jika m != 0 dan AppendMenuW(s.natif, 16, m, w.data) == 0 maka
+            DestroyMenu(m)
+            m = 0
+        selesai
+    selesai
+    lb.lepas(w)
+    jika m == 0 maka
+        kembalikan 0
+    selesai
+    gambar(pemilik(k, s))
+    kembalikan d.daftarkan(k, m, induk, d.JenisObjek.Menu)
+selesai
+
+# `isi` boleh memuat tab lalu pintasan, mis. "&Simpan\tCtrl+S".
+ekspor fungsi butir_menu(k: *d.Keadaan, m: bulat, isi: teks): bulat
+    var s = slot_menu(k, m)
+    var butir = d.daftarkan(k, 0, m, d.JenisObjek.ButirMenu)
+    var id = id_dasar + (butir bit_dan d.topeng_indeks)
+    var ok = salah
+    jika id <= id_maks maka
+        var w = lb.dari_teks(isi)
+        tidak_aman
+            ok = AppendMenuW(s.natif, 0, id, w.data) != 0
+        selesai
+        lb.lepas(w)
+    selesai
+    jika tidak ok maka
+        d.hapus(k, butir)
+        kembalikan 0
+    selesai
+    d.pasang_natif(k, butir, id)
+    var h = pemilik(k, s)
+    var pk = pintasan(isi)
+    jika pk != 0 maka
+        # Bila gagal, butir tetap bekerja lewat menu.
+        tambah_akselerator(api.rekaman_jendela(h), pk, id)
+    selesai
+    gambar(h)
+    kembalikan butir
+selesai
+
+ekspor fungsi menu_pemisah(k: *d.Keadaan, m: bulat): boolan
+    var s = slot_menu(k, m)
+    var nihil = 0
+    var ok = salah
+    tidak_aman
+        # MF_SEPARATOR = 2048.
+        ok = AppendMenuW(s.natif, 2048, 0, penunjuk_dari_bulat(nihil)) != 0
+    selesai
+    gambar(pemilik(k, s))
+    kembalikan ok
+selesai
+
+# Butir nonaktif berwarna abu-abu dan pintasannya mati.
+ekspor fungsi izin_atur(k: *d.Keadaan, butir: bulat, nilai: boolan): boolan
+    var s = slot_butir(k, butir)
+    var induk = slot_menu(k, s.induk)
+    # MF_BYCOMMAND = 0; MF_GRAYED = 1.
+    var bendera = 1
+    jika nilai maka
+        bendera = 0
+    selesai
+    var ok = salah
+    tidak_aman
+        ok = EnableMenuItem(induk.natif, taktanda32(s.natif), taktanda32(bendera)) != -1
+    selesai
+    gambar(pemilik(k, s))
+    kembalikan ok
+selesai
+
+ekspor fungsi menu_centang_atur(k: *d.Keadaan, butir: bulat, nilai: boolan): boolan
+    var s = slot_butir(k, butir)
+    var induk = slot_menu(k, s.induk)
+    # MF_CHECKED = 8.
+    var bendera = 0
+    jika nilai maka
+        bendera = 8
+    selesai
+    tidak_aman
+        kembalikan CheckMenuItem(induk.natif, taktanda32(s.natif), taktanda32(bendera)) != -1
+    selesai
+selesai
+
+ekspor fungsi menu_dicentang(k: *d.Keadaan, butir: bulat): boolan
+    var s = slot_butir(k, butir)
+    var induk = slot_menu(k, s.induk)
+    tidak_aman
+        var keadaan_butir = bulat(GetMenuState(induk.natif, taktanda32(s.natif), 0))
+        kembalikan keadaan_butir != -1 dan keadaan_butir bit_dan 8 != 0
+    selesai
+selesai
+
+# ---- Akselerator ----
+
+# Tabel baru = tabel lama ditambah satu ACCEL (6 byte: fVirt, tombol u16, id u16).
+fungsi tambah_akselerator(r: *api.RekamanJendela, pk: bulat, id: bulat)
+    var lama = 0
+    tidak_aman
+        lama = r.akselerator
+    selesai
+    var n = 0
+    var nihil = 0
+    jika lama != 0 maka
+        tidak_aman
+            n = bulat(CopyAcceleratorTableW(lama, penunjuk_dari_bulat(nihil), 0))
+        selesai
+    selesai
+    var ukuran = 6 * (n + 1)
+    var p = alokasi<byte>(ukuran)
+    var baru = 0
+    tidak_aman
+        jika n > 0 maka
+            CopyAcceleratorTableW(lama, p, bulat32(n))
+        selesai
+        var b = irisan(p, ukuran)
+        var o = 6 * n
+        b[o] = byte(pk / 65536)
+        b[o + 1] = byte(0)
+        b[o + 2] = byte(pk bit_dan 255)
+        b[o + 3] = byte(0)
+        b[o + 4] = byte(id bit_dan 255)
+        b[o + 5] = byte(id geser_kanan 8)
+        baru = CreateAcceleratorTableW(p, bulat32(n + 1))
+        jika baru != 0 maka
+            r.akselerator = baru
+            jika lama != 0 maka
+                DestroyAcceleratorTable(lama)
+            selesai
+        selesai
+    selesai
+    bebaskan(p, ukuran)
+selesai
+
+fungsi cocok(a: teks, b: teks): boolan
+    var kecil = tk.huruf_kecil(a)
+    var hasil = tk.lihat(kecil) == b
+    tk.lepas(kecil)
+    kembalikan hasil
+selesai
+
+# Kode tombol virtual; 0 bila tidak dikenal. F1..F12 = 112..123.
+fungsi kode_tombol(t: teks): bulat
+    var n = panjang(t)
+    jika n == 1 maka
+        var c = bulat(t[0])
+        jika c >= 97 dan c <= 122 maka
+            kembalikan c - 32
+        selesai
+        jika tk.adalah_alfanumerik(t[0]) maka
+            kembalikan c
+        selesai
+        kembalikan 0
+    selesai
+    jika (n == 2 atau n == 3) dan cocok(t[0:1], "f") maka
+        var nomor = 0
+        untuk i dalam 1 .. n lakukan
+            jika tidak tk.adalah_digit(t[i]) maka
+                kembalikan 0
+            selesai
+            nomor = nomor * 10 + bulat(t[i]) - 48
+        selesai
+        jika nomor >= 1 dan nomor <= 12 maka
+            kembalikan 111 + nomor
+        selesai
+        kembalikan 0
+    selesai
+    jika cocok(t, "del") maka
+        kembalikan 46
+    selesai
+    jika cocok(t, "ins") maka
+        kembalikan 45
+    selesai
+    jika cocok(t, "enter") maka
+        kembalikan 13
+    selesai
+    jika cocok(t, "esc") maka
+        kembalikan 27
+    selesai
+    kembalikan 0
+selesai
+
+# `fVirt x 65536 + tombol` dari teks sesudah tab; 0 bila tanpa pintasan atau tidak sah.
+# Hanya F1..F12 boleh tanpa Ctrl atau Alt.
+fungsi pintasan(isi: teks): bulat
+    var tab = opsi.nilai_atau(tk.cari(isi, "\t"), -1)
+    jika tab < 0 maka
+        kembalikan 0
+    selesai
+    var bagian = tk.bagi(isi[tab + 1:panjang(isi)], "+")
+    var n = df.panjang(bagian)
+    # FVIRTKEY = 1, FNOINVERT = 2, FSHIFT = 4, FCONTROL = 8, FALT = 16.
+    var bendera = 3
+    var sah = benar
+    untuk i dalam 0 .. n - 1 lakukan
+        var pengubah = df.ambil(bagian, i)
+        jika cocok(pengubah, "ctrl") maka
+            bendera = bendera bit_atau 8
+        lainnya jika cocok(pengubah, "alt") maka
+            bendera = bendera bit_atau 16
+        lainnya jika cocok(pengubah, "shift") maka
+            bendera = bendera bit_atau 4
+        lainnya
+            sah = salah
+        selesai
+    selesai
+    var tombol = kode_tombol(df.ambil(bagian, n - 1))
+    df.lepas(bagian)
+    var fungsi_f = tombol >= 112 dan tombol <= 123
+    jika tidak sah atau tombol == 0 atau (tidak fungsi_f dan bendera bit_dan 24 == 0) maka
+        kembalikan 0
+    selesai
+    kembalikan bendera * 65536 + tombol
+selesai

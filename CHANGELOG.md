@@ -13,6 +13,8 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Kerangka paket `gui`.
 - Modul `gui.dasar`: tabel handle, antrean peristiwa, skala DPI.
 - Modul `gui.windows.lebar`: konversi UTF-8 dan UTF-16, LF dan CRLF.
+- Modul `gui.windows.menu`: menu, butir, centang, dan pintasan.
+- Modul `gui.windows.dialog`: dialog pesan, berkas, dan folder.
 
 
 ## [0.0.0] - 2026-11-09

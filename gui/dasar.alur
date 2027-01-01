@@ -5,7 +5,7 @@ impor opsi
 # Handle = generasi (32 bit atas) dan indeks (32 bit bawah); 0 tidak pernah sah.
 tetap generasi_maks = 2147483647
 tetap geser_generasi = 32
-tetap topeng_indeks = 4294967295
+ekspor tetap topeng_indeks = 4294967295
 
 ekspor jenis JenisObjek
     Jendela
@@ -93,6 +93,13 @@ ekspor fungsi daftarkan(k: *Keadaan, natif: bulat, induk: bulat, jenis_objek: Je
         df.pasang(k.slot, i, s)
     selesai
     kembalikan generasi geser_kiri geser_generasi bit_atau i
+selesai
+
+# Untuk objek yang bilangan native-nya bergantung pada handle (id butir menu).
+ekspor fungsi pasang_natif(k: *Keadaan, handle: bulat, natif: bulat)
+    var s = opsi.buka(cari(k, handle))
+    s.natif = natif
+    df.pasang(k.slot, handle bit_dan topeng_indeks, s)
 selesai
 
 # Slot milik handle yang masih aktif.

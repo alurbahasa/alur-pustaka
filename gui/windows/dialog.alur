@@ -1,0 +1,289 @@
+# Dialog modal pesan, berkas, dan folder. Handle basi atau salah jenis = panik.
+impor dasar sebagai d
+impor windows.lebar sebagai lb
+impor teks sebagai tk
+
+# Satuan UTF-16 penyangga jalur, termasuk NUL.
+tetap jalur_maks = 4096
+
+ekspor jenis HasilDialog
+    Dipilih(tk.TeksMilik)
+    Batal
+    Gagal
+selesai
+
+# OPENFILENAMEW x64 (152 byte); penunjuk disimpan sebagai `bulat`.
+rekaman DialogBerkas
+    ukuran: taktanda32
+    pemilik: bulat
+    inst: bulat
+    filter: bulat
+    filter_kustom: bulat
+    maks_filter_kustom: taktanda32
+    indeks_filter: taktanda32
+    berkas: bulat
+    maks_berkas: taktanda32
+    judul_berkas: bulat
+    maks_judul_berkas: taktanda32
+    folder_awal: bulat
+    judul: bulat
+    bendera: taktanda32
+    geser: taktanda32
+    ekstensi: bulat
+    data: bulat
+    kait: bulat
+    templat: bulat
+    cadangan: bulat
+    cadangan2: taktanda32
+    bendera2: taktanda32
+selesai
+
+# BROWSEINFOW x64 (64 byte).
+rekaman DialogFolder
+    pemilik: bulat
+    akar: bulat
+    nama: bulat
+    judul: bulat
+    bendera: taktanda32
+    panggil: bulat
+    param: bulat
+    ikon: bulat32
+selesai
+
+luar "user32.dll"
+    fungsi MessageBoxW(h: bulat, isi: *byte, judul: *byte, tipe: taktanda32): bulat32
+selesai
+
+luar "comdlg32.dll"
+    fungsi GetOpenFileNameW(ofn: *DialogBerkas): bulat32
+    fungsi GetSaveFileNameW(ofn: *DialogBerkas): bulat32
+    fungsi CommDlgExtendedError(): taktanda32
+selesai
+
+luar "shell32.dll"
+    fungsi SHBrowseForFolderW(bi: *DialogFolder): bulat
+    fungsi SHGetPathFromIDListEx(pidl: bulat, jalur: *byte, maks: taktanda32, opsi_jalur: bulat32): bulat32
+selesai
+
+luar "ole32.dll"
+    fungsi CoInitializeEx(cadangan: bulat, model: taktanda32): bulat32
+    fungsi CoUninitialize()
+    fungsi CoTaskMemFree(p: bulat)
+selesai
+
+# ---- Pesan ----
+
+# Nilai `MessageBoxW`; 0 = gagal.
+fungsi kotak_pesan(k: *d.Keadaan, j: bulat, judul: teks, isi: teks, tipe: bulat): bulat
+    var h = d.natif_jendela(k, j)
+    var wj = lb.dari_teks(judul)
+    var wi = lb.dari_teks(isi)
+    var r = 0
+    tidak_aman
+        r = bulat(MessageBoxW(h, wi.data, wj.data, taktanda32(tipe)))
+    selesai
+    lb.lepas(wi)
+    lb.lepas(wj)
+    kembalikan r
+selesai
+
+# `salah` bila dialog gagal tampil.
+ekspor fungsi pesan_info(k: *d.Keadaan, j: bulat, judul: teks, isi: teks): boolan
+    # MB_ICONINFORMATION = 64.
+    kembalikan kotak_pesan(k, j, judul, isi, 64) != 0
+selesai
+
+ekspor fungsi pesan_galat(k: *d.Keadaan, j: bulat, judul: teks, isi: teks): boolan
+    # MB_ICONERROR = 16.
+    kembalikan kotak_pesan(k, j, judul, isi, 16) != 0
+selesai
+
+# 6 = Ya, 7 = Tidak, 0 = gagal.
+ekspor fungsi pesan_tanya(k: *d.Keadaan, j: bulat, judul: teks, isi: teks): bulat
+    # MB_YESNO | MB_ICONQUESTION = 36.
+    kembalikan kotak_pesan(k, j, judul, isi, 36)
+selesai
+
+# ---- Berkas ----
+
+# `|` menjadi NUL dan ditutup dua NUL: "Teks|*.txt|Semua|*.*".
+fungsi filter_lebar(filter: teks): lb.Lebar
+    var w = lb.dari_teks(filter)
+    var hasil = lb.penyangga(w.ukuran / 2 + 1)
+    tidak_aman
+        var asal = irisan(w.data, w.ukuran)
+        var tujuan = irisan(hasil.data, hasil.ukuran)
+        untuk i dalam 0 .. w.ukuran lakukan
+            tujuan[i] = asal[i]
+        selesai
+        untuk i dalam 0 .. w.ukuran / 2 lakukan
+            jika tujuan[2 * i] == byte(124) dan tujuan[2 * i + 1] == byte(0) maka
+                tujuan[2 * i] = byte(0)
+            selesai
+        selesai
+    selesai
+    lb.lepas(w)
+    kembalikan hasil
+selesai
+
+# Penyangga jalur berisi `nama` awal, dipotong bila terlalu panjang.
+fungsi penyangga_jalur(nama: teks): lb.Lebar
+    var w = lb.dari_teks(nama)
+    var hasil = lb.penyangga(jalur_maks)
+    var n = w.ukuran
+    jika n > 2 * (jalur_maks - 1) maka
+        n = 2 * (jalur_maks - 1)
+    selesai
+    tidak_aman
+        var asal = irisan(w.data, w.ukuran)
+        var tujuan = irisan(hasil.data, hasil.ukuran)
+        untuk i dalam 0 .. n lakukan
+            tujuan[i] = asal[i]
+        selesai
+    selesai
+    lb.lepas(w)
+    kembalikan hasil
+selesai
+
+fungsi dialog_berkas(
+    k: *d.Keadaan,
+    j: bulat,
+    simpan: boolan,
+    judul: teks,
+    filter: teks,
+    awal: teks,
+    nama: teks,
+): HasilDialog
+    var h = d.natif_jendela(k, j)
+    var wj = lb.dari_teks(judul)
+    var wf = filter_lebar(filter)
+    var wa = lb.dari_teks(awal)
+    var jalur = penyangga_jalur(nama)
+    var ok = salah
+    var kode = 0
+    tidak_aman
+        # OFN_EXPLORER | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR, ditambah
+        # OFN_FILEMUSTEXIST (buka) atau OFN_OVERWRITEPROMPT (simpan).
+        var bendera = 530440
+        jika simpan maka
+            bendera = 526346
+        selesai
+        var ofn = DialogBerkas(
+            ukuran: 152,
+            pemilik: h,
+            inst: 0,
+            filter: 0,
+            filter_kustom: 0,
+            maks_filter_kustom: 0,
+            indeks_filter: 1,
+            berkas: bulat_dari_penunjuk(jalur.data),
+            maks_berkas: taktanda32(jalur_maks),
+            judul_berkas: 0,
+            maks_judul_berkas: 0,
+            folder_awal: 0,
+            judul: bulat_dari_penunjuk(wj.data),
+            bendera: taktanda32(bendera),
+            geser: 0,
+            ekstensi: 0,
+            data: 0,
+            kait: 0,
+            templat: 0,
+            cadangan: 0,
+            cadangan2: 0,
+            bendera2: 0,
+        )
+        # Kosong = semua berkas dan folder bawaan sistem.
+        jika panjang(filter) > 0 maka
+            ofn.filter = bulat_dari_penunjuk(wf.data)
+        selesai
+        jika panjang(awal) > 0 maka
+            ofn.folder_awal = bulat_dari_penunjuk(wa.data)
+        selesai
+        jika simpan maka
+            ok = GetSaveFileNameW(&ofn) != 0
+        lainnya
+            ok = GetOpenFileNameW(&ofn) != 0
+        selesai
+        jika tidak ok maka
+            kode = bulat(CommDlgExtendedError())
+        selesai
+    selesai
+    lb.lepas(wa)
+    lb.lepas(wf)
+    lb.lepas(wj)
+    jika ok maka
+        var isi = lb.ke_teks(jalur.data, salah)
+        lb.lepas(jalur)
+        kembalikan HasilDialog.Dipilih(isi)
+    selesai
+    lb.lepas(jalur)
+    jika kode != 0 maka
+        kembalikan HasilDialog.Gagal
+    selesai
+    kembalikan HasilDialog.Batal
+selesai
+
+# Berkas harus ada.
+ekspor fungsi berkas_buka(k: *d.Keadaan, j: bulat, judul: teks, filter: teks, awal: teks): HasilDialog
+    kembalikan dialog_berkas(k, j, salah, judul, filter, awal, "")
+selesai
+
+# Berkas yang sudah ada ditanyakan sebelum ditimpa.
+ekspor fungsi berkas_simpan(
+    k: *d.Keadaan,
+    j: bulat,
+    judul: teks,
+    filter: teks,
+    awal: teks,
+    nama: teks,
+): HasilDialog
+    kembalikan dialog_berkas(k, j, benar, judul, filter, awal, nama)
+selesai
+
+# ---- Folder ----
+
+ekspor fungsi folder_pilih(k: *d.Keadaan, j: bulat, judul: teks): HasilDialog
+    var h = d.natif_jendela(k, j)
+    var wj = lb.dari_teks(judul)
+    var nama = lb.penyangga(jalur_maks)
+    var jalur = lb.penyangga(jalur_maks)
+    var com = 0
+    var pidl = 0
+    var ok = salah
+    tidak_aman
+        # BIF_NEWDIALOGSTYLE perlu COM (COINIT_APARTMENTTHREADED = 2); hasil negatif
+        # berarti mode lain sudah aktif dan tidak perlu dilepas.
+        com = bulat(CoInitializeEx(0, 2))
+        var bi = DialogFolder(
+            pemilik: h,
+            akar: 0,
+            nama: bulat_dari_penunjuk(nama.data),
+            judul: bulat_dari_penunjuk(wj.data),
+            # BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE = 65.
+            bendera: 65,
+            panggil: 0,
+            param: 0,
+            ikon: 0,
+        )
+        pidl = SHBrowseForFolderW(&bi)
+        jika pidl != 0 maka
+            ok = SHGetPathFromIDListEx(pidl, jalur.data, taktanda32(jalur_maks), 0) != 0
+            CoTaskMemFree(pidl)
+        selesai
+        jika com >= 0 maka
+            CoUninitialize()
+        selesai
+    selesai
+    lb.lepas(nama)
+    lb.lepas(wj)
+    jika ok maka
+        var isi = lb.ke_teks(jalur.data, salah)
+        lb.lepas(jalur)
+        kembalikan HasilDialog.Dipilih(isi)
+    selesai
+    lb.lepas(jalur)
+    jika pidl != 0 maka
+        kembalikan HasilDialog.Gagal
+    selesai
+    kembalikan HasilDialog.Batal
+selesai

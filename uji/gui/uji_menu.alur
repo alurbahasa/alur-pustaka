@@ -1,0 +1,53 @@
+# Uji `gui.windows.menu`.
+impor gui.dasar sebagai d
+impor gui.windows.api sebagai api
+impor gui.windows.jendela sebagai jd
+impor gui.windows.menu sebagai mn
+impor opsi
+
+luar "user32.dll"
+    fungsi SendMessageW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat
+    fungsi CopyAcceleratorTableW(tabel: bulat, tujuan: bulat, jumlah: bulat32): bulat32
+selesai
+
+uji "menu: butir, pintasan, centang, dan pilih"
+    var k = jd.baru()
+    var j = jd.jendela(k, "uji", 0, 0, 400, 300)
+    var bar = mn.menu_bar(k, j)
+    pastikan(bar != 0 dan mn.menu_bar(k, j) == 0, "satu bar")
+    var berkas = mn.menu(k, bar, "&Berkas")
+    var simpan = mn.butir_menu(k, berkas, "&Simpan\tCtrl+S")
+    pastikan(mn.menu_pemisah(k, berkas), "pemisah")
+    var sub = mn.menu(k, berkas, "Lain")
+    var bantuan = mn.butir_menu(k, sub, "Bantuan\tF1")
+    # Tanpa Ctrl atau Alt, dan pengubah tak dikenal: tanpa pintasan.
+    mn.butir_menu(k, sub, "Salah\tS")
+    mn.butir_menu(k, sub, "Salah\tWin+S")
+    var h = d.natif_jendela(k, j)
+    var jumlah = 0
+    tidak_aman
+        jumlah = bulat(CopyAcceleratorTableW(api.rekaman_jendela(h).akselerator, 0, 0))
+    selesai
+    pastikan(jumlah == 2, "akselerator")
+    pastikan(mn.izin_atur(k, simpan, salah) dan mn.izin_atur(k, simpan, benar), "izin")
+    pastikan(tidak mn.menu_dicentang(k, bantuan), "awal")
+    pastikan(mn.menu_centang_atur(k, bantuan, benar) dan mn.menu_dicentang(k, bantuan), "centang")
+    var id = opsi.buka(d.cari(k, bantuan)).natif
+    tidak_aman
+        # WM_COMMAND = 273.
+        SendMessageW(h, 273, id, 0)
+    selesai
+    var dipilih = salah
+    selama tidak dipilih lakukan
+        var p = jd.tunggu(k)
+        cocokkan p.jenis_peristiwa
+            kasus d.JenisPeristiwa.MenuDipilih maka
+                dipilih = p.sumber == bantuan
+            kasus _ maka
+                lanjut
+        selesai
+    selesai
+    jd.hancurkan(k, j)
+    pastikan(tidak opsi.punya(d.cari(k, bantuan)), "ikut hancur")
+    jd.lepas(k)
+selesai

@@ -12,3 +12,7 @@
 | `lebar` | teks UTF-16 untuk Windows |
 | `penyangga` | memori sementara berukuran tetap |
 | `Titik` | posisi x, y |
+| `menu` | daftar perintah di jendela |
+| `pintasan` | tombol cepat butir menu |
+| `dialog` | kotak yang menunggu jawaban pengguna |
+| `HasilDialog` | dipilih, batal, atau gagal |

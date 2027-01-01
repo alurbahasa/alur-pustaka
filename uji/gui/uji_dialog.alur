@@ -1,0 +1,69 @@
+# Uji `gui.windows.dialog`: pewaktu menjawab dialog yang sedang tampil.
+impor gui.dasar sebagai d
+impor gui.windows.jendela sebagai jd
+impor gui.windows.dialog sebagai dl
+
+luar "user32.dll"
+    fungsi SetTimer(h: bulat, id: bulat, ms: taktanda32, proc: bulat): bulat
+    fungsi KillTimer(h: bulat, id: bulat): bulat32
+    fungsi GetLastActivePopup(h: bulat): bulat
+    fungsi IsWindowVisible(h: bulat): bulat32
+    fungsi PostMessageW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat32
+selesai
+
+# TIMERPROC; id pewaktu = id perintah jawaban.
+luar fungsi jawab(h: bulat, m: bulat32, id: bulat, waktu: bulat32)
+    tidak_aman
+        var kotak = GetLastActivePopup(h)
+        jika kotak != h dan IsWindowVisible(kotak) != 0 maka
+            KillTimer(h, id)
+            # WM_COMMAND = 273.
+            PostMessageW(kotak, 273, id, 0)
+        selesai
+    selesai
+selesai
+
+fungsi siapkan(k: *d.Keadaan, j: bulat, id: bulat)
+    var h = d.natif_jendela(k, j)
+    tidak_aman
+        pastikan(SetTimer(h, id, 200, bulat_dari_penunjuk(alamat_sistem(jawab))) != 0, "pewaktu")
+    selesai
+selesai
+
+fungsi batal(h: dl.HasilDialog): boolan
+    cocokkan h
+        kasus dl.HasilDialog.Batal maka
+            kembalikan benar
+        kasus _ maka
+            kembalikan salah
+    selesai
+selesai
+
+uji "dialog: pesan"
+    var k = jd.baru()
+    var j = jd.jendela(k, "uji", 0, 0, 400, 300)
+    jd.tampilkan(k, j)
+    # IDCANCEL = 2, IDYES = 6, IDNO = 7.
+    siapkan(k, j, 2)
+    pastikan(dl.pesan_info(k, j, "uji", "info"), "info")
+    siapkan(k, j, 2)
+    pastikan(dl.pesan_galat(k, j, "uji", "galat"), "galat")
+    siapkan(k, j, 6)
+    pastikan(dl.pesan_tanya(k, j, "uji", "ya?") == 6, "ya")
+    siapkan(k, j, 7)
+    pastikan(dl.pesan_tanya(k, j, "uji", "tidak?") == 7, "tidak")
+    jd.lepas(k)
+selesai
+
+uji "dialog: berkas dan folder dibatalkan"
+    var k = jd.baru()
+    var j = jd.jendela(k, "uji", 0, 0, 400, 300)
+    jd.tampilkan(k, j)
+    siapkan(k, j, 2)
+    pastikan(batal(dl.berkas_buka(k, j, "buka", "Teks|*.txt|Semua|*.*", "")), "buka")
+    siapkan(k, j, 2)
+    pastikan(batal(dl.berkas_simpan(k, j, "simpan", "", "", "a.txt")), "simpan")
+    siapkan(k, j, 2)
+    pastikan(batal(dl.folder_pilih(k, j, "folder")), "folder")
+    jd.lepas(k)
+selesai
