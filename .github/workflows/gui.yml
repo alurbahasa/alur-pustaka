@@ -1,0 +1,37 @@
+name: gui
+
+on:
+  push:
+    branches: [main]
+    paths: &jalur ['gui/**', '.github/workflows/gui.yml']
+  pull_request:
+    paths: *jalur
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: alurbahasa/alur
+          path: alur
+      - name: bangun alur dari main
+        working-directory: alur
+        run: |
+          v=$(mingw32-make -s versi-seed)
+          d=alur-windows-x86_64-$v
+          sha=$(mingw32-make -s sha-seed-windows)
+          (cd "$RUNNER_TEMP" && curl -fsSLO "https://github.com/alurbahasa/alur/releases/download/v$v/$d.zip" && echo "$sha  $d.zip" | sha256sum -c && 7z x -bso0 -bsp0 "$d.zip")
+          PATH="$(cygpath -u "$RUNNER_TEMP")/$d:$PATH" mingw32-make bangun
+      - name: bangun paket gui
+        run: alur/bangun/alur.exe paket gui --pustaka-standar alur/pustaka -o "$RUNNER_TEMP/gui"

@@ -1,0 +1,6 @@
+edisi_manifes = 1
+
+[paket]
+nama = "gui"
+versi = "0.1.0"
+stabilitas = "uji"

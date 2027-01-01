@@ -1,0 +1,7 @@
+# Tipe dan tetapan Win32 bersama.
+
+# Titik layar (POINT).
+ekspor rekaman Titik
+    x: bulat32
+    y: bulat32
+selesai
