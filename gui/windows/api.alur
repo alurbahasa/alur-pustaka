@@ -5,3 +5,32 @@ ekspor rekaman Titik
     x: bulat32
     y: bulat32
 selesai
+
+# RECT.
+ekspor rekaman Kotak
+    kiri: bulat32
+    atas: bulat32
+    kanan: bulat32
+    bawah: bulat32
+selesai
+
+# Rekaman milik jendela, ditunjuk `GWLP_USERDATA`. `lebar` dan `tinggi` logis.
+ekspor rekaman RekamanJendela
+    keadaan: *byte
+    pegangan: bulat
+    dpi: bulat
+    font: bulat
+    lebar: bulat
+    tinggi: bulat
+    papan: bulat
+    id_bawaan: bulat
+    akselerator: bulat
+selesai
+
+# Rect logis kontrol, ditunjuk `GWLP_USERDATA`; dilepas jendela induk.
+ekspor rekaman RekamanKontrol
+    x: bulat
+    y: bulat
+    lebar: bulat
+    tinggi: bulat
+selesai

@@ -211,10 +211,32 @@ ekspor fungsi ambil_peristiwa(k: *Keadaan): opsi.Opsi<Peristiwa>
     kembalikan opsi.Opsi.Ada(p)
 selesai
 
+# `Ditutup` tetap diserahkan sesudah sumbernya hancur.
+fungsi penutupan(j: JenisPeristiwa): boolan
+    cocokkan j
+        kasus JenisPeristiwa.Ditutup maka
+            kembalikan benar
+        kasus _ maka
+            kembalikan salah
+    selesai
+selesai
+
+# Handle jendela hidup pertama; 0 bila tidak ada.
+ekspor fungsi jendela_pertama(k: *Keadaan): bulat
+    untuk i dalam 0 .. df.panjang(k.slot) lakukan
+        var s = df.ambil(k.slot, i)
+        jika s.terisi dan s.induk == 0 maka
+            kembalikan s.generasi geser_kiri geser_generasi bit_atau i
+        selesai
+    selesai
+    kembalikan 0
+selesai
+
 ekspor fungsi buang_peristiwa(k: *Keadaan, sumber: bulat)
     var i = 0
     selama i < df.panjang(k.antrean) lakukan
-        jika df.ambil(k.antrean, i).sumber == sumber maka
+        var p = df.ambil(k.antrean, i)
+        jika p.sumber == sumber dan tidak penutupan(p.jenis_peristiwa) maka
             df.hapus_di(&k.antrean, i)
         lainnya
             i = i + 1

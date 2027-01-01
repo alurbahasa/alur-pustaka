@@ -1,0 +1,53 @@
+# Uji `gui.windows.jendela`.
+impor gui.dasar sebagai d
+impor gui.windows.jendela sebagai jd
+impor opsi
+
+luar "user32.dll"
+    fungsi PostMessageW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat32
+selesai
+
+fungsi tunggu_jenis(k: *d.Keadaan, cari_detak: boolan): d.Peristiwa
+    selama benar lakukan
+        var p = jd.tunggu(k)
+        cocokkan p.jenis_peristiwa
+            kasus d.JenisPeristiwa.Detak maka
+                jika cari_detak maka
+                    kembalikan p
+                selesai
+            kasus d.JenisPeristiwa.Ditutup maka
+                kembalikan p
+            kasus _ maka
+                lanjut
+        selesai
+    selesai
+    kembalikan jd.tunggu(k)
+selesai
+
+uji "jendela: ukuran klien, pewaktu, dan penutupan"
+    var k = jd.baru()
+    var j = jd.jendela(k, "uji", 10, 10, 320, 240)
+    pastikan(j != 0 dan jd.aktif(k, j), "buat")
+    var lebar = jd.lebar_klien(k, j)
+    pastikan(lebar > 0 dan lebar <= 320, "lebar klien")
+    var p = jd.pewaktu(k, j, 10)
+    pastikan(p != 0, "pewaktu")
+    pastikan(tunggu_jenis(k, benar).sumber == p, "detak")
+    jd.pewaktu_henti(k, p)
+    var h = opsi.buka(d.cari(k, j)).natif
+    tidak_aman
+        # WM_CLOSE = 16.
+        PostMessageW(h, 16, 0, 0)
+    selesai
+    pastikan(tunggu_jenis(k, salah).sumber == j, "ditutup")
+    pastikan(tidak jd.aktif(k, j), "handle basi")
+    pastikan(jd.tunggu(k).sumber == 0, "tanpa jendela")
+    jd.lepas(k)
+selesai
+
+uji "jendela: lepas menghancurkan semua jendela"
+    var k = jd.baru()
+    jd.jendela(k, "a", 0, 0, 200, 100)
+    jd.jendela(k, "b", 0, 0, 200, 100)
+    jd.lepas(k)
+selesai

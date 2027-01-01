@@ -52,3 +52,13 @@ selesai
 uji "dasar: skala DPI"
     pastikan(d.skala(100, 96) == 100 dan d.skala(100, 144) == 150 dan d.skala(-3, 144) == -5, "skala")
 selesai
+
+uji "dasar: Ditutup bertahan sesudah jendela dihapus"
+    var k = d.baru()
+    var j = d.daftarkan(k, 1, 0, d.JenisObjek.Jendela)
+    d.antre(k, d.Peristiwa(jenis_peristiwa: d.JenisPeristiwa.Ditutup, sumber: j))
+    d.hapus(k, j)
+    pastikan(opsi.buka(d.ambil_peristiwa(k)).sumber == j, "ditutup")
+    pastikan(d.jendela_pertama(k) == 0, "tanpa jendela")
+    d.lepas(k)
+selesai
