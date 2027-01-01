@@ -3,7 +3,7 @@ name: gui
 on:
   push:
     branches: [main]
-    paths: &jalur ['gui/**', 'uji/**', 'contoh/**', '.github/workflows/gui.yml']
+    paths: &jalur ['gui/**', 'uji/**', 'contoh/**', 'skrip/**', '.github/workflows/gui.yml']
   pull_request:
     paths: *jalur
   workflow_dispatch:
@@ -13,7 +13,7 @@ permissions:
 
 defaults:
   run:
-    shell: bash
+    shell: powershell
 
 jobs:
   windows:
@@ -21,25 +21,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/checkout@v7
-        with:
-          repository: alurbahasa/alur
-          path: alur
       - name: bangun alur dari main
-        working-directory: alur
-        run: |
-          v=$(mingw32-make -s versi-seed)
-          d=alur-windows-x86_64-$v
-          sha=$(mingw32-make -s sha-seed-windows)
-          (cd "$RUNNER_TEMP" && curl -fsSLO "https://github.com/alurbahasa/alur/releases/download/v$v/$d.zip" && echo "$sha  $d.zip" | sha256sum -c && 7z x -bso0 -bsp0 "$d.zip")
-          PATH="$(cygpath -u "$RUNNER_TEMP")/$d:$PATH" mingw32-make bangun
-      - name: uji paket gui
-        run: |
-          for u in uji/gui/uji_*.alur; do
-            alur/bangun/alur.exe uji "$u" --pustaka-standar alur/pustaka
-          done
-      - name: bangun contoh
-        run: |
-          for c in contoh/gui/*.alur; do
-            alur/bangun/alur.exe bangun "$c" --pustaka-standar alur/pustaka -o "$RUNNER_TEMP/contoh.exe"
-          done
+        run: .\skrip\siapkan.ps1 -Kerja "$env:RUNNER_TEMP\kerja"
+      - name: uji paket gui dan bangun contoh
+        run: .\skrip\uji.ps1 -Kerja "$env:RUNNER_TEMP\kerja"
