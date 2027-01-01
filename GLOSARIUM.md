@@ -18,3 +18,4 @@
 | `HasilDialog` | dipilih, batal, atau gagal |
 | `Objek` | pegangan jendela, kontrol, menu, atau pewaktu |
 | `Aplikasi` | keadaan satu aplikasi GUI |
+| `manifes` | berkas pengaturan aplikasi untuk Windows |

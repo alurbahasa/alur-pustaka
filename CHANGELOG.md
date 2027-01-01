@@ -17,6 +17,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Modul `gui.windows.dialog`: dialog pesan, berkas, dan folder.
 - API publik `gui.gui` dan tipe `gui.peristiwa`.
 - Contoh `contoh/gui`.
+- Panduan manifes aplikasi di `docs/gui.md`.
 
 
 ## [0.0.0] - 2026-11-09

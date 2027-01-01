@@ -1,3 +1,3 @@
 # TODO
 
-- Selesaikan paket `gui` dalam Alur.
+- [x] Selesaikan paket `gui` dalam Alur.
