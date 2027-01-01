@@ -1,15 +1,15 @@
 # Alur 0.1.0-rc.5 (EKA)
 # cpu INTEL(R) XEON(R) PLATINUM 8573C
 program	metrik	nilai
-halo	kompilasi	159350
-halo	jalan	7036
-halo	memori	4829184
-halo	ukuran	20992
-kontrol	kompilasi	196753
-kontrol	jalan	661624
-kontrol	memori	8073216
-kontrol	ukuran	36352
-peristiwa	kompilasi	200689
-peristiwa	jalan	78815
-peristiwa	memori	12574720
-peristiwa	ukuran	33792
+halo	kompilasi	163895
+halo	jalan	6979
+halo	memori	4849664
+halo	ukuran	21504
+kontrol	kompilasi	206468
+kontrol	jalan	624223
+kontrol	memori	8114176
+kontrol	ukuran	36864
+peristiwa	kompilasi	205708
+peristiwa	jalan	72307
+peristiwa	memori	12607488
+peristiwa	ukuran	34304
