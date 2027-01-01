@@ -1,0 +1,71 @@
+# Uji `gui.windows.kontrol`.
+impor gui.dasar sebagai d
+impor gui.windows.jendela sebagai jd
+impor gui.windows.kontrol sebagai kt
+impor opsi
+impor teks sebagai tk
+
+luar "user32.dll"
+    fungsi SendMessageW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat
+selesai
+
+fungsi sama(a: tk.TeksMilik, b: teks): boolan
+    var hasil = tk.lihat(a) == b
+    tk.lepas(a)
+    kembalikan hasil
+selesai
+
+uji "kontrol: teks, klik, dan centang"
+    var k = jd.baru()
+    var j = jd.jendela(k, "uji", 0, 0, 400, 300)
+    kt.label(k, j, "nama", 0, 0, 100, 20)
+    var tb = kt.tombol(k, j, "ok", 0, 30, 80, 24)
+    var area = kt.area_teks(k, j, "a\nb", 0, 60, 200, 60)
+    pastikan(sama(kt.teks_ambil(k, area), "a\nb"), "crlf")
+    pastikan(kt.teks_atur(k, area, "é") dan sama(kt.teks_ambil(k, area), "é"), "utf-16")
+    var a = kt.pilihan(k, j, "a", 0, 130, 80, 20)
+    var b = kt.pilihan(k, j, "b", 0, 150, 80, 20)
+    kt.grup(k, j, "g", 0, 170, 100, 60)
+    var c = kt.pilihan(k, j, "c", 0, 190, 80, 20)
+    kt.centang_atur(k, c, benar)
+    kt.centang_atur(k, a, benar)
+    kt.centang_atur(k, b, benar)
+    pastikan(tidak kt.dicentang(k, a) dan kt.dicentang(k, b) dan kt.dicentang(k, c), "grup")
+    var h = opsi.buka(d.cari(k, tb)).natif
+    tidak_aman
+        # BM_CLICK = 245.
+        SendMessageW(h, 245, 0, 0)
+    selesai
+    var klik = salah
+    selama tidak klik lakukan
+        var p = jd.tunggu(k)
+        cocokkan p.jenis_peristiwa
+            kasus d.JenisPeristiwa.Diklik maka
+                klik = p.sumber == tb
+            kasus _ maka
+                lanjut
+        selesai
+    selesai
+    jd.lepas(k)
+selesai
+
+uji "kontrol: butir dan papan status"
+    var k = jd.baru()
+    var j = jd.jendela(k, "uji", 0, 0, 400, 300)
+    var isi = [kt.daftar(k, j, 0, 0, 100, 80), kt.kombo(k, j, 110, 0, 100, 80)]
+    untuk i dalam 0 .. 2 lakukan
+        var h = isi[i]
+        pastikan(kt.butir_tambah(k, h, "x") dan kt.butir_tambah(k, h, "y"), "tambah")
+        pastikan(kt.butir_jumlah(k, h) == 2 dan kt.butir_terpilih(k, h) == 0, "jumlah")
+        pastikan(kt.butir_pilih(k, h, 2) dan kt.butir_terpilih(k, h) == 2, "pilih")
+        pastikan(tidak kt.butir_pilih(k, h, 3), "luar rentang")
+        pastikan(sama(kt.butir_teks(k, h, 2), "y"), "teks butir")
+        kt.butir_kosongkan(k, h)
+        pastikan(kt.butir_jumlah(k, h) == 0, "kosong")
+    selesai
+    var p = kt.papan_status(k, j, 3)
+    pastikan(p != 0 dan kt.papan_status(k, j, 1) == 0, "satu papan")
+    pastikan(kt.papan_status_teks(k, p, 3, "siap") dan tidak kt.papan_status_teks(k, p, 4, "x"), "teks")
+    pastikan(kt.papan_status_lebar(k, p, 1, 150) dan tidak kt.papan_status_lebar(k, p, 3, 10), "lebar")
+    jd.lepas(k)
+selesai

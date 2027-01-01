@@ -253,3 +253,15 @@ ekspor fungsi skala(n: bulat, dpi: bulat): bulat
     selesai
     kembalikan (hasil + 48) / 96
 selesai
+
+# Objek native jendela; handle basi atau salah jenis = panik.
+ekspor fungsi natif_jendela(k: *Keadaan, j: bulat): bulat
+    var s = opsi.buka(cari(k, j))
+    cocokkan s.jenis_objek
+        kasus JenisObjek.Jendela maka
+            kembalikan s.natif
+        kasus _ maka
+            pastikan(salah, "gui: handle bukan jendela")
+            kembalikan 0
+    selesai
+selesai

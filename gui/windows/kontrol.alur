@@ -1,0 +1,596 @@
+# Kontrol, butir, dan papan status. Gagal OS: 0 atau `salah`; handle basi atau salah jenis = panik.
+impor dasar sebagai d
+impor windows.api sebagai api
+impor windows.lebar sebagai lb
+impor opsi
+impor teks sebagai tk
+
+# Kelompok jenis handle (bit).
+tetap berteks = 1
+tetap berkeadaan = 2
+tetap berbutir = 4
+
+luar "kernel32.dll"
+    fungsi GetModuleHandleW(nama: bulat): bulat
+selesai
+
+luar "user32.dll"
+    fungsi CreateWindowExW(
+        gaya_ex: taktanda32,
+        kelas: *byte,
+        judul: *byte,
+        gaya: taktanda32,
+        x: bulat32,
+        y: bulat32,
+        l: bulat32,
+        t: bulat32,
+        induk: bulat,
+        menu: bulat,
+        inst: bulat,
+        param: bulat,
+    ): bulat
+    fungsi SendMessageW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat
+    fungsi GetWindow(h: bulat, cmd: taktanda32): bulat
+    fungsi GetWindowLongW(h: bulat, indeks: bulat32): bulat32
+    fungsi SetWindowTextW(h: bulat, isi: *byte): bulat32
+    fungsi GetWindowTextLengthW(h: bulat): bulat32
+    fungsi GetWindowTextW(h: bulat, penyangga: *byte, maks: bulat32): bulat32
+selesai
+
+luar "comctl32.dll"
+    fungsi InitCommonControlsEx(icc: *taktanda32): bulat32
+selesai
+
+# ---- Pembuatan ----
+
+fungsi gaya(h: bulat): bulat
+    tidak_aman
+        # GWL_STYLE = -16.
+        kembalikan bulat(GetWindowLongW(h, -16))
+    selesai
+selesai
+
+# BS_AUTORADIOBUTTON = 9 pada BS_TYPEMASK = 15.
+fungsi radio(h: bulat): boolan
+    kembalikan h != 0 dan gaya(h) bit_dan 15 == 9
+selesai
+
+# Apakah kontrol terakhir jendela (papan status dilewati) tombol pilihan.
+fungsi sesudah_pilihan(induk: bulat, papan: bulat): boolan
+    var h = 0
+    tidak_aman
+        # GW_CHILD = 5, GW_HWNDLAST = 1, GW_HWNDPREV = 3.
+        h = GetWindow(induk, 5)
+        jika h != 0 maka
+            h = GetWindow(h, 1)
+        selesai
+        jika h != 0 dan h == papan maka
+            h = GetWindow(h, 3)
+        selesai
+    selesai
+    kembalikan radio(h)
+selesai
+
+# Satu kontrol anak; 0 bila OS gagal. Tombol pertama menjadi tombol bawaan.
+fungsi buat(
+    k: *d.Keadaan,
+    j: bulat,
+    jenis_objek: d.JenisObjek,
+    isi: teks,
+    x: bulat,
+    y: bulat,
+    l: bulat,
+    t: bulat,
+): bulat
+    var induk = d.natif_jendela(k, j)
+    var r = api.rekaman_jendela(induk)
+    # WS_CHILD | WS_VISIBLE = 1342177280; WS_TABSTOP = 65536; WS_GROUP = 131072;
+    # WS_VSCROLL = 2097152; WS_EX_CLIENTEDGE = 512.
+    var g = 1342177280
+    var gx = 0
+    var nama = "BUTTON"
+    var tombol_biasa = salah
+    var pilihan_baru = salah
+    var area = salah
+    cocokkan jenis_objek
+        kasus d.JenisObjek.Label maka
+            nama = "STATIC"
+        kasus d.JenisObjek.Tombol maka
+            g = g + 65536
+            tombol_biasa = benar
+        kasus d.JenisObjek.Masukan maka
+            # ES_AUTOHSCROLL = 128.
+            nama = "EDIT"
+            g = g + 65536 + 128
+            gx = 512
+        kasus d.JenisObjek.AreaTeks maka
+            # ES_MULTILINE = 4, ES_AUTOVSCROLL = 64, ES_WANTRETURN = 4096.
+            nama = "EDIT"
+            g = g + 65536 + 4 + 64 + 4096 + 2097152
+            gx = 512
+            area = benar
+        kasus d.JenisObjek.KotakCentang maka
+            # BS_AUTOCHECKBOX = 3.
+            g = g + 65536 + 3
+        kasus d.JenisObjek.Pilihan maka
+            # BS_AUTORADIOBUTTON = 9.
+            g = g + 9
+            pilihan_baru = benar
+        kasus d.JenisObjek.Grup maka
+            # BS_GROUPBOX = 7.
+            g = g + 7
+        kasus d.JenisObjek.DaftarButir maka
+            # LBS_NOTIFY = 1, LBS_NOINTEGRALHEIGHT = 256.
+            nama = "LISTBOX"
+            g = g + 65536 + 1 + 256 + 2097152
+            gx = 512
+        kasus d.JenisObjek.Kombo maka
+            # CBS_DROPDOWNLIST = 3, CBS_NOINTEGRALHEIGHT = 1024.
+            nama = "COMBOBOX"
+            g = g + 65536 + 3 + 1024 + 2097152
+        kasus _ maka
+            pastikan(salah, "gui: jenis bukan kontrol")
+    selesai
+    # Pilihan berurutan satu grup; kontrol pertama sesudahnya memulai grup baru.
+    var sebelum = 0
+    tidak_aman
+        sebelum = r.papan
+    selesai
+    var ikut = sesudah_pilihan(induk, sebelum)
+    jika pilihan_baru dan tidak ikut maka
+        g = g + 131072 + 65536
+    selesai
+    jika tidak pilihan_baru dan ikut maka
+        g = g + 131072
+    selesai
+    var id = 0
+    var bawaan = salah
+    tidak_aman
+        # Id 1 dan 2 milik IDOK dan IDCANCEL.
+        id = 100 + r.kontrol_dibuat
+        bawaan = tombol_biasa dan r.id_bawaan == 0
+    selesai
+    jika bawaan maka
+        # BS_DEFPUSHBUTTON = 1.
+        g = g + 1
+    selesai
+    var wk = lb.dari_teks(nama)
+    var wi = lb.dari_teks(isi)
+    jika area maka
+        lb.lepas(wi)
+        wi = lb.dari_teks_crlf(isi)
+    selesai
+    var h = 0
+    tidak_aman
+        h = CreateWindowExW(
+            taktanda32(gx),
+            wk.data,
+            wi.data,
+            taktanda32(g),
+            api.piksel(x, r.dpi),
+            api.piksel(y, r.dpi),
+            api.piksel(l, r.dpi),
+            api.piksel(t, r.dpi),
+            induk,
+            id,
+            GetModuleHandleW(0),
+            0,
+        )
+    selesai
+    lb.lepas(wi)
+    lb.lepas(wk)
+    jika h == 0 maka
+        kembalikan 0
+    selesai
+    tidak_aman
+        r.kontrol_dibuat = r.kontrol_dibuat + 1
+        jika bawaan maka
+            r.id_bawaan = id
+        selesai
+        var q = alokasi<api.RekamanKontrol>(1)
+        q.x = x
+        q.y = y
+        q.lebar = l
+        q.tinggi = t
+        api.pasang_rekaman(h, penunjuk_ke<byte>(q))
+        jika r.font != 0 maka
+            # WM_SETFONT = 48.
+            SendMessageW(h, 48, r.font, 1)
+        selesai
+        jika area maka
+            # EM_SETLIMITTEXT = 197.
+            SendMessageW(h, 197, 1048576, 0)
+        selesai
+    selesai
+    kembalikan d.daftarkan(k, h, j, jenis_objek)
+selesai
+
+ekspor fungsi label(k: *d.Keadaan, j: bulat, isi: teks, x: bulat, y: bulat, l: bulat, t: bulat): bulat
+    kembalikan buat(k, j, d.JenisObjek.Label, isi, x, y, l, t)
+selesai
+
+ekspor fungsi tombol(k: *d.Keadaan, j: bulat, isi: teks, x: bulat, y: bulat, l: bulat, t: bulat): bulat
+    kembalikan buat(k, j, d.JenisObjek.Tombol, isi, x, y, l, t)
+selesai
+
+ekspor fungsi masukan(k: *d.Keadaan, j: bulat, isi: teks, x: bulat, y: bulat, l: bulat, t: bulat): bulat
+    kembalikan buat(k, j, d.JenisObjek.Masukan, isi, x, y, l, t)
+selesai
+
+ekspor fungsi area_teks(k: *d.Keadaan, j: bulat, isi: teks, x: bulat, y: bulat, l: bulat, t: bulat): bulat
+    kembalikan buat(k, j, d.JenisObjek.AreaTeks, isi, x, y, l, t)
+selesai
+
+ekspor fungsi kotak_centang(
+    k: *d.Keadaan,
+    j: bulat,
+    isi: teks,
+    x: bulat,
+    y: bulat,
+    l: bulat,
+    t: bulat,
+): bulat
+    kembalikan buat(k, j, d.JenisObjek.KotakCentang, isi, x, y, l, t)
+selesai
+
+ekspor fungsi pilihan(k: *d.Keadaan, j: bulat, isi: teks, x: bulat, y: bulat, l: bulat, t: bulat): bulat
+    kembalikan buat(k, j, d.JenisObjek.Pilihan, isi, x, y, l, t)
+selesai
+
+ekspor fungsi grup(k: *d.Keadaan, j: bulat, isi: teks, x: bulat, y: bulat, l: bulat, t: bulat): bulat
+    kembalikan buat(k, j, d.JenisObjek.Grup, isi, x, y, l, t)
+selesai
+
+ekspor fungsi daftar(k: *d.Keadaan, j: bulat, x: bulat, y: bulat, l: bulat, t: bulat): bulat
+    kembalikan buat(k, j, d.JenisObjek.DaftarButir, "", x, y, l, t)
+selesai
+
+# `t` mencakup daftar turun.
+ekspor fungsi kombo(k: *d.Keadaan, j: bulat, x: bulat, y: bulat, l: bulat, t: bulat): bulat
+    kembalikan buat(k, j, d.JenisObjek.Kombo, "", x, y, l, t)
+selesai
+
+# ---- Nilai ----
+
+fungsi kelompok(jenis_objek: d.JenisObjek): bulat
+    cocokkan jenis_objek
+        kasus d.JenisObjek.Jendela maka
+            kembalikan berteks
+        kasus d.JenisObjek.Label maka
+            kembalikan berteks
+        kasus d.JenisObjek.Tombol maka
+            kembalikan berteks
+        kasus d.JenisObjek.Masukan maka
+            kembalikan berteks
+        kasus d.JenisObjek.AreaTeks maka
+            kembalikan berteks
+        kasus d.JenisObjek.Grup maka
+            kembalikan berteks
+        kasus d.JenisObjek.KotakCentang maka
+            kembalikan berteks + berkeadaan
+        kasus d.JenisObjek.Pilihan maka
+            kembalikan berteks + berkeadaan
+        kasus d.JenisObjek.DaftarButir maka
+            kembalikan berbutir
+        kasus d.JenisObjek.Kombo maka
+            kembalikan berbutir
+        kasus _ maka
+            kembalikan 0
+    selesai
+selesai
+
+fungsi slot(k: *d.Keadaan, h: bulat, wajib: bulat): d.Slot
+    var s = opsi.buka(d.cari(k, h))
+    pastikan(kelompok(s.jenis_objek) bit_dan wajib != 0, "gui: jenis handle salah")
+    kembalikan s
+selesai
+
+fungsi area(jenis_objek: d.JenisObjek): boolan
+    cocokkan jenis_objek
+        kasus d.JenisObjek.AreaTeks maka
+            kembalikan benar
+        kasus _ maka
+            kembalikan salah
+    selesai
+selesai
+
+ekspor fungsi teks_atur(k: *d.Keadaan, h: bulat, isi: teks): boolan
+    var s = slot(k, h, berteks)
+    var w = lb.dari_teks(isi)
+    jika area(s.jenis_objek) maka
+        lb.lepas(w)
+        w = lb.dari_teks_crlf(isi)
+    selesai
+    var ok = salah
+    tidak_aman
+        ok = SetWindowTextW(s.natif, w.data) != 0
+    selesai
+    lb.lepas(w)
+    kembalikan ok
+selesai
+
+ekspor fungsi teks_ambil(k: *d.Keadaan, h: bulat): tk.TeksMilik
+    var s = slot(k, h, berteks)
+    var n = 0
+    tidak_aman
+        n = bulat(GetWindowTextLengthW(s.natif))
+    selesai
+    var w = lb.penyangga(n + 1)
+    tidak_aman
+        GetWindowTextW(s.natif, w.data, bulat32(n + 1))
+    selesai
+    var hasil = lb.ke_teks(w.data, area(s.jenis_objek))
+    lb.lepas(w)
+    kembalikan hasil
+selesai
+
+ekspor fungsi dicentang(k: *d.Keadaan, h: bulat): boolan
+    var s = slot(k, h, berkeadaan)
+    tidak_aman
+        # BM_GETCHECK = 240, BST_CHECKED = 1.
+        kembalikan SendMessageW(s.natif, 240, 0, 0) == 1
+    selesai
+selesai
+
+ekspor fungsi centang_atur(k: *d.Keadaan, h: bulat, nilai: boolan)
+    var s = slot(k, h, berkeadaan)
+    var v = 0
+    jika nilai maka
+        v = 1
+        jika radio(s.natif) maka
+            kosongkan_grup(s.natif)
+        selesai
+    selesai
+    tidak_aman
+        # BM_SETCHECK = 241.
+        SendMessageW(s.natif, 241, v, 0)
+    selesai
+selesai
+
+# BM_SETCHECK tidak mengosongkan anggota grup lain; grup dibatasi WS_GROUP.
+fungsi kosongkan_grup(h: bulat)
+    tidak_aman
+        var awal = h
+        selama gaya(awal) bit_dan 131072 == 0 lakukan
+            # GW_HWNDPREV = 3.
+            var sebelum = GetWindow(awal, 3)
+            jika sebelum == 0 maka
+                hentikan
+            selesai
+            awal = sebelum
+        selesai
+        var c = awal
+        selama c != 0 lakukan
+            jika radio(c) maka
+                SendMessageW(c, 241, 0, 0)
+            selesai
+            # GW_HWNDNEXT = 2.
+            c = GetWindow(c, 2)
+            jika c != 0 dan gaya(c) bit_dan 131072 != 0 maka
+                hentikan
+            selesai
+        selesai
+    selesai
+selesai
+
+# ---- Butir ----
+
+fungsi kombo_slot(jenis_objek: d.JenisObjek): boolan
+    cocokkan jenis_objek
+        kasus d.JenisObjek.Kombo maka
+            kembalikan benar
+        kasus _ maka
+            kembalikan salah
+    selesai
+selesai
+
+# Mengirim pesan daftar (`lbx`) atau kombo (`cbx`); LB_ERR dan CB_ERR = -1.
+fungsi pesan_butir(k: *d.Keadaan, h: bulat, lbx: bulat, cbx: bulat, w: bulat, l: bulat): bulat
+    var s = slot(k, h, berbutir)
+    var m = lbx
+    jika kombo_slot(s.jenis_objek) maka
+        m = cbx
+    selesai
+    tidak_aman
+        kembalikan SendMessageW(s.natif, taktanda32(m), w, l)
+    selesai
+selesai
+
+ekspor fungsi butir_tambah(k: *d.Keadaan, h: bulat, isi: teks): boolan
+    var w = lb.dari_teks(isi)
+    var r = 0
+    tidak_aman
+        # LB_ADDSTRING = 384, CB_ADDSTRING = 323.
+        r = pesan_butir(k, h, 384, 323, 0, bulat_dari_penunjuk(w.data))
+    selesai
+    lb.lepas(w)
+    kembalikan r >= 0
+selesai
+
+ekspor fungsi butir_kosongkan(k: *d.Keadaan, h: bulat)
+    # LB_RESETCONTENT = 388, CB_RESETCONTENT = 331.
+    pesan_butir(k, h, 388, 331, 0, 0)
+selesai
+
+ekspor fungsi butir_jumlah(k: *d.Keadaan, h: bulat): bulat
+    # LB_GETCOUNT = 395, CB_GETCOUNT = 326.
+    var n = pesan_butir(k, h, 395, 326, 0, 0)
+    jika n < 0 maka
+        kembalikan 0
+    selesai
+    kembalikan n
+selesai
+
+# Nomor mulai 1; 0 bila tidak ada pilihan.
+ekspor fungsi butir_terpilih(k: *d.Keadaan, h: bulat): bulat
+    # LB_GETCURSEL = 392, CB_GETCURSEL = 327.
+    var n = pesan_butir(k, h, 392, 327, 0, 0)
+    jika n < 0 maka
+        kembalikan 0
+    selesai
+    kembalikan n + 1
+selesai
+
+# `nomor` 1..jumlah memilih; 0 menghapus pilihan.
+ekspor fungsi butir_pilih(k: *d.Keadaan, h: bulat, nomor: bulat): boolan
+    jika nomor < 0 atau nomor > butir_jumlah(k, h) maka
+        kembalikan salah
+    selesai
+    # LB_SETCURSEL = 390, CB_SETCURSEL = 334.
+    var r = pesan_butir(k, h, 390, 334, nomor - 1, 0)
+    kembalikan nomor == 0 atau r >= 0
+selesai
+
+# Kosong bila `nomor` di luar 1..jumlah.
+ekspor fungsi butir_teks(k: *d.Keadaan, h: bulat, nomor: bulat): tk.TeksMilik
+    jika nomor < 1 atau nomor > butir_jumlah(k, h) maka
+        kembalikan tk.salin_teks("")
+    selesai
+    # LB_GETTEXTLEN = 394, CB_GETLBTEXTLEN = 329.
+    var n = pesan_butir(k, h, 394, 329, nomor - 1, 0)
+    jika n < 0 maka
+        kembalikan tk.salin_teks("")
+    selesai
+    var w = lb.penyangga(n + 1)
+    tidak_aman
+        # LB_GETTEXT = 393, CB_GETLBTEXT = 328.
+        pesan_butir(k, h, 393, 328, nomor - 1, bulat_dari_penunjuk(w.data))
+    selesai
+    var hasil = lb.ke_teks(w.data, salah)
+    lb.lepas(w)
+    kembalikan hasil
+selesai
+
+# ---- Papan status ----
+
+# Satu per jendela, 1..16 bagian selebar 100 satuan logis; terakhir mengisi sisa. 0 bila gagal.
+ekspor fungsi papan_status(k: *d.Keadaan, j: bulat, bagian: bulat): bulat
+    var induk = d.natif_jendela(k, j)
+    var r = api.rekaman_jendela(induk)
+    var lama = 0
+    tidak_aman
+        lama = r.papan
+    selesai
+    jika lama != 0 atau bagian < 1 atau bagian > 16 maka
+        kembalikan 0
+    selesai
+    var icc = alokasi<taktanda32>(2)
+    var siap = salah
+    tidak_aman
+        var u = irisan(icc, 2)
+        # ICC_BAR_CLASSES = 4.
+        u[0] = 8
+        u[1] = 4
+        siap = InitCommonControlsEx(icc) != 0
+    selesai
+    bebaskan(icc, 2)
+    jika tidak siap maka
+        kembalikan 0
+    selesai
+    var wk = lb.dari_teks("msctls_statusbar32")
+    var wi = lb.dari_teks("")
+    var h = 0
+    tidak_aman
+        h = CreateWindowExW(
+            0,
+            wk.data,
+            wi.data,
+            1342177280,
+            0,
+            0,
+            0,
+            0,
+            induk,
+            0,
+            GetModuleHandleW(0),
+            0,
+        )
+    selesai
+    lb.lepas(wi)
+    lb.lepas(wk)
+    jika h == 0 maka
+        kembalikan 0
+    selesai
+    var p = alokasi<bulat32>(bagian)
+    tidak_aman
+        r.papan = h
+        var tepi = irisan(p, bagian)
+        untuk i dalam 0 .. bagian - 1 lakukan
+            tepi[i] = bulat32(d.skala(100 * (i + 1), r.dpi))
+        selesai
+        tepi[bagian - 1] = -1
+        jika r.font != 0 maka
+            SendMessageW(h, 48, r.font, 1)
+        selesai
+        # SB_SETPARTS = 1028, WM_SIZE = 5.
+        SendMessageW(h, 1028, bagian, bulat_dari_penunjuk(penunjuk_ke<byte>(p)))
+        SendMessageW(h, 5, 0, 0)
+    selesai
+    bebaskan(p, bagian)
+    kembalikan d.daftarkan(k, h, j, d.JenisObjek.PapanStatus)
+selesai
+
+fungsi papan_slot(k: *d.Keadaan, p: bulat): d.Slot
+    var s = opsi.buka(d.cari(k, p))
+    cocokkan s.jenis_objek
+        kasus d.JenisObjek.PapanStatus maka
+            kembalikan s
+        kasus _ maka
+            pastikan(salah, "gui: handle bukan papan status")
+            kembalikan s
+    selesai
+selesai
+
+fungsi papan_jumlah(h: bulat): bulat
+    tidak_aman
+        # SB_GETPARTS = 1030.
+        kembalikan SendMessageW(h, 1030, 0, 0)
+    selesai
+selesai
+
+# `nomor` mulai 1.
+ekspor fungsi papan_status_teks(k: *d.Keadaan, p: bulat, nomor: bulat, isi: teks): boolan
+    var h = papan_slot(k, p).natif
+    jika nomor < 1 atau nomor > papan_jumlah(h) maka
+        kembalikan salah
+    selesai
+    var w = lb.dari_teks(isi)
+    var ok = salah
+    tidak_aman
+        # SB_SETTEXTW = 1035.
+        ok = SendMessageW(h, 1035, nomor - 1, bulat_dari_penunjuk(w.data)) != 0
+    selesai
+    lb.lepas(w)
+    kembalikan ok
+selesai
+
+# Lebar logis 1..10000 bagian `nomor` (bukan yang terakhir); bagian sesudahnya bergeser.
+ekspor fungsi papan_status_lebar(k: *d.Keadaan, p: bulat, nomor: bulat, lebar: bulat): boolan
+    var s = papan_slot(k, p)
+    var h = s.natif
+    var n = papan_jumlah(h)
+    jika nomor < 1 atau nomor >= n atau lebar < 1 atau lebar > 10000 maka
+        kembalikan salah
+    selesai
+    var r = api.rekaman_jendela(d.natif_jendela(k, s.induk))
+    var q = alokasi<bulat32>(n)
+    var ok = salah
+    tidak_aman
+        var tepi = irisan(q, n)
+        var alamat = bulat_dari_penunjuk(penunjuk_ke<byte>(q))
+        SendMessageW(h, 1030, n, alamat)
+        var awal = 0
+        jika nomor > 1 maka
+            awal = bulat(tepi[nomor - 2])
+        selesai
+        var geser = awal + d.skala(lebar, r.dpi) - bulat(tepi[nomor - 1])
+        untuk i dalam nomor - 1 .. n - 1 lakukan
+            tepi[i] = bulat32(bulat(tepi[i]) + geser)
+        selesai
+        tepi[n - 1] = -1
+        ok = SendMessageW(h, 1028, n, alamat) != 0
+        SendMessageW(h, 5, 0, 0)
+    selesai
+    bebaskan(q, n)
+    kembalikan ok
+selesai

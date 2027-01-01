@@ -1,6 +1,13 @@
 # Tipe dan tetapan Win32 bersama.
 
 # Titik layar (POINT).
+impor dasar sebagai d
+
+luar "user32.dll"
+    fungsi SetWindowLongPtrW(h: bulat, indeks: bulat32, nilai: bulat): bulat
+    fungsi GetWindowLongPtrW(h: bulat, indeks: bulat32): bulat
+selesai
+
 ekspor rekaman Titik
     x: bulat32
     y: bulat32
@@ -25,6 +32,7 @@ ekspor rekaman RekamanJendela
     papan: bulat
     id_bawaan: bulat
     akselerator: bulat
+    kontrol_dibuat: bulat
 selesai
 
 # Rect logis kontrol, ditunjuk `GWLP_USERDATA`; dilepas jendela induk.
@@ -33,4 +41,43 @@ ekspor rekaman RekamanKontrol
     y: bulat
     lebar: bulat
     tinggi: bulat
+selesai
+
+# GWLP_USERDATA = -21.
+ekspor fungsi berekaman(h: bulat): boolan
+    tidak_aman
+        kembalikan GetWindowLongPtrW(h, -21) != 0
+    selesai
+selesai
+
+ekspor fungsi pasang_rekaman(h: bulat, rekaman_baru: *byte)
+    tidak_aman
+        SetWindowLongPtrW(h, -21, bulat_dari_penunjuk(rekaman_baru))
+    selesai
+selesai
+
+ekspor fungsi lepas_rekaman(h: bulat)
+    tidak_aman
+        SetWindowLongPtrW(h, -21, 0)
+    selesai
+selesai
+
+ekspor fungsi rekaman_jendela(h: bulat): *RekamanJendela
+    tidak_aman
+        kembalikan penunjuk_ke<RekamanJendela>(penunjuk_dari_bulat(GetWindowLongPtrW(h, -21)))
+    selesai
+selesai
+
+ekspor fungsi rekaman_kontrol(h: bulat): *RekamanKontrol
+    tidak_aman
+        kembalikan penunjuk_ke<RekamanKontrol>(penunjuk_dari_bulat(GetWindowLongPtrW(h, -21)))
+    selesai
+selesai
+
+# Satuan logis ke piksel; CW_USEDEFAULT tidak diskalakan.
+ekspor fungsi piksel(n: bulat, dpi: bulat): bulat32
+    jika n == -2147483648 maka
+        kembalikan bulat32(n)
+    selesai
+    kembalikan bulat32(d.skala(n, dpi))
 selesai

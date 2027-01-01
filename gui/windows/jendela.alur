@@ -70,8 +70,6 @@ luar "user32.dll"
     fungsi GetKeyState(kunci: bulat32): taktanda32
     fungsi SetFocus(h: bulat): bulat
     fungsi GetNextDlgTabItem(dlg: bulat, ctl: bulat, mundur: bulat32): bulat
-    fungsi SetWindowLongPtrW(h: bulat, indeks: bulat32, nilai: bulat): bulat
-    fungsi GetWindowLongPtrW(h: bulat, indeks: bulat32): bulat
     fungsi GetDpiForSystem(): taktanda32
     fungsi GetDpiForWindow(h: bulat): taktanda32
     fungsi SystemParametersInfoForDpi(
@@ -152,39 +150,6 @@ selesai
 
 # ---- Jendela ----
 
-# Slot milik handle; handle basi atau salah jenis = panik.
-fungsi natif_jendela(k: *d.Keadaan, j: bulat): bulat
-    var s = opsi.buka(d.cari(k, j))
-    cocokkan s.jenis_objek
-        kasus d.JenisObjek.Jendela maka
-            kembalikan s.natif
-        kasus _ maka
-            pastikan(salah, "gui: handle bukan jendela")
-            kembalikan 0
-    selesai
-selesai
-
-fungsi rekaman_dari(h: bulat): *api.RekamanJendela
-    tidak_aman
-        # GWLP_USERDATA = -21.
-        kembalikan penunjuk_ke<api.RekamanJendela>(penunjuk_dari_bulat(GetWindowLongPtrW(h, -21)))
-    selesai
-selesai
-
-fungsi berekaman(h: bulat): boolan
-    tidak_aman
-        kembalikan GetWindowLongPtrW(h, -21) != 0
-    selesai
-selesai
-
-# CW_USEDEFAULT tidak diskalakan.
-fungsi piksel(n: bulat, dpi: bulat): bulat32
-    jika n == -2147483648 maka
-        kembalikan bulat32(n)
-    selesai
-    kembalikan bulat32(d.skala(n, dpi))
-selesai
-
 # Jendela tersembunyi; ukuran luar dalam satuan logis 96 DPI. 0 bila OS gagal.
 ekspor fungsi jendela(k: *d.Keadaan, judul: teks, x: bulat, y: bulat, l: bulat, t: bulat): bulat
     var kelas = lb.dari_teks("AlurWindow")
@@ -199,10 +164,10 @@ ekspor fungsi jendela(k: *d.Keadaan, judul: teks, x: bulat, y: bulat, l: bulat, 
             kelas.data,
             w.data,
             13565952,
-            piksel(x, dpi),
-            piksel(y, dpi),
-            piksel(l, dpi),
-            piksel(t, dpi),
+            api.piksel(x, dpi),
+            api.piksel(y, dpi),
+            api.piksel(l, dpi),
+            api.piksel(t, dpi),
             0,
             0,
             GetModuleHandleW(0),
@@ -223,7 +188,7 @@ ekspor fungsi jendela(k: *d.Keadaan, judul: teks, x: bulat, y: bulat, l: bulat, 
         r.font = font_pesan(dpi)
         r.lebar = l
         r.tinggi = t
-        SetWindowLongPtrW(h, -21, bulat_dari_penunjuk(penunjuk_ke<byte>(r)))
+        api.pasang_rekaman(h, penunjuk_ke<byte>(r))
         # Monitor tempat jendela muncul bisa ber-DPI lain daripada sistem.
         var dpi_jendela = bulat(GetDpiForWindow(h))
         jika dpi_jendela != 0 dan dpi_jendela != dpi maka
@@ -234,7 +199,7 @@ ekspor fungsi jendela(k: *d.Keadaan, judul: teks, x: bulat, y: bulat, l: bulat, 
 selesai
 
 ekspor fungsi tampilkan(k: *d.Keadaan, j: bulat)
-    var h = natif_jendela(k, j)
+    var h = d.natif_jendela(k, j)
     tidak_aman
         # SW_SHOW = 5.
         ShowWindow(h, 5)
@@ -243,7 +208,7 @@ ekspor fungsi tampilkan(k: *d.Keadaan, j: bulat)
 selesai
 
 ekspor fungsi sembunyikan(k: *d.Keadaan, j: bulat)
-    var h = natif_jendela(k, j)
+    var h = d.natif_jendela(k, j)
     tidak_aman
         ShowWindow(h, 0)
     selesai
@@ -255,7 +220,7 @@ selesai
 
 # Tanpa peristiwa `Ditutup`.
 ekspor fungsi hancurkan(k: *d.Keadaan, j: bulat)
-    var h = natif_jendela(k, j)
+    var h = d.natif_jendela(k, j)
     tidak_aman
         DestroyWindow(h)
     selesai
@@ -263,11 +228,11 @@ selesai
 
 # Sisi area klien dalam satuan logis.
 fungsi sisi_klien(k: *d.Keadaan, j: bulat, mendatar: boolan): bulat
-    var h = natif_jendela(k, j)
+    var h = d.natif_jendela(k, j)
     var kotak = api.Kotak(kiri: 0, atas: 0, kanan: 0, bawah: 0)
     var dpi = 0
     tidak_aman
-        dpi = rekaman_dari(h).dpi
+        dpi = api.rekaman_jendela(h).dpi
         jika GetClientRect(h, &kotak) == 0 maka
             kembalikan 0
         selesai
@@ -291,7 +256,7 @@ selesai
 
 # Id pewaktu native = handle. 0 bila OS gagal.
 ekspor fungsi pewaktu(k: *d.Keadaan, j: bulat, ms: bulat): bulat
-    var h = natif_jendela(k, j)
+    var h = d.natif_jendela(k, j)
     var p = d.daftarkan(k, 0, j, d.JenisObjek.Pewaktu)
     var ok = 0
     tidak_aman
@@ -306,7 +271,7 @@ selesai
 
 ekspor fungsi pewaktu_henti(k: *d.Keadaan, p: bulat)
     var s = opsi.buka(d.cari(k, p))
-    var h = natif_jendela(k, s.induk)
+    var h = d.natif_jendela(k, s.induk)
     tidak_aman
         KillTimer(h, p)
     selesai
@@ -361,11 +326,11 @@ selesai
 
 # `saran` = RECT dari WM_DPICHANGED, atau 0: ukuran dihitung dari ukuran logis.
 fungsi terapkan_dpi(h: bulat, dpi: bulat, saran: bulat)
-    jika tidak berekaman(h) atau dpi < 1 maka
+    jika tidak api.berekaman(h) atau dpi < 1 maka
         kembalikan
     selesai
     tidak_aman
-        var r = rekaman_dari(h)
+        var r = api.rekaman_jendela(h)
         var dpi_lama = r.dpi
         var font_lama = r.font
         r.dpi = dpi
@@ -376,7 +341,7 @@ fungsi terapkan_dpi(h: bulat, dpi: bulat, saran: bulat)
             SetWindowPos(h, 0, s.kiri, s.atas, s.kanan - s.kiri, s.bawah - s.atas, 20)
         lainnya
             jika r.lebar > 0 dan r.tinggi > 0 maka
-                SetWindowPos(h, 0, 0, 0, piksel(r.lebar, dpi), piksel(r.tinggi, dpi), 22)
+                SetWindowPos(h, 0, 0, 0, api.piksel(r.lebar, dpi), api.piksel(r.tinggi, dpi), 22)
             selesai
         selesai
         # GW_CHILD = 5, GW_HWNDNEXT = 2.
@@ -384,17 +349,15 @@ fungsi terapkan_dpi(h: bulat, dpi: bulat, saran: bulat)
         selama c != 0 lakukan
             jika c == r.papan maka
                 papan_dpi(c, dpi_lama, dpi)
-            lainnya jika berekaman(c) maka
-                var q = penunjuk_ke<api.RekamanKontrol>(
-                    penunjuk_dari_bulat(GetWindowLongPtrW(c, -21)),
-                )
+            lainnya jika api.berekaman(c) maka
+                var q = api.rekaman_kontrol(c)
                 SetWindowPos(
                     c,
                     0,
-                    piksel(q.x, dpi),
-                    piksel(q.y, dpi),
-                    piksel(q.lebar, dpi),
-                    piksel(q.tinggi, dpi),
+                    api.piksel(q.x, dpi),
+                    api.piksel(q.y, dpi),
+                    api.piksel(q.lebar, dpi),
+                    api.piksel(q.tinggi, dpi),
                     20,
                 )
             selesai
@@ -482,16 +445,16 @@ selesai
 # WM_DESTROY: membebaskan semua milik jendela.
 fungsi bersihkan(h: bulat)
     tidak_aman
-        var r = rekaman_dari(h)
+        var r = api.rekaman_jendela(h)
         var k = penunjuk_ke<d.Keadaan>(r.keadaan)
         var c = GetWindow(h, 5)
         selama c != 0 lakukan
-            jika c != r.papan dan berekaman(c) maka
+            jika c != r.papan dan api.berekaman(c) maka
                 bebaskan(
-                    penunjuk_ke<api.RekamanKontrol>(penunjuk_dari_bulat(GetWindowLongPtrW(c, -21))),
+                    api.rekaman_kontrol(c),
                     1,
                 )
-                SetWindowLongPtrW(c, -21, 0)
+                api.lepas_rekaman(c)
             selesai
             c = GetWindow(c, 2)
         selesai
@@ -502,17 +465,17 @@ fungsi bersihkan(h: bulat)
         jika r.akselerator != 0 maka
             DestroyAcceleratorTable(r.akselerator)
         selesai
-        SetWindowLongPtrW(h, -21, 0)
+        api.lepas_rekaman(h)
         bebaskan(r, 1)
     selesai
 selesai
 
 luar fungsi prosedur(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
     tidak_aman
-        jika tidak berekaman(h) maka
+        jika tidak api.berekaman(h) maka
             kembalikan DefWindowProcW(h, taktanda32(m), w, l)
         selesai
-        var r = rekaman_dari(h)
+        var r = api.rekaman_jendela(h)
         var k = penunjuk_ke<d.Keadaan>(r.keadaan)
         var pesan = bulat(m)
         # WM_COMMAND = 273.
@@ -586,8 +549,8 @@ fungsi diurus_dialog(msg: *Pesan): boolan
         jika akar == 0 maka
             kembalikan salah
         selesai
-        jika berekaman(akar) maka
-            var akselerator = rekaman_dari(akar).akselerator
+        jika api.berekaman(akar) maka
+            var akselerator = api.rekaman_jendela(akar).akselerator
             jika akselerator != 0 dan TranslateAcceleratorW(akar, akselerator, msg) != 0 maka
                 kembalikan benar
             selesai
