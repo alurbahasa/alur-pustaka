@@ -1,15 +1,15 @@
 # Alur 0.1.0-rc.5 (EKA)
-# cpu Intel(R) Core(TM) i3-8130U CPU @ 2.20GHz
+# cpu AMD EPYC 9V74 80-Core Processor
 program	metrik	nilai
-halo	kompilasi	831720
-halo	jalan	15168
-halo	memori	3514368
+halo	kompilasi	146985
+halo	jalan	5177
+halo	memori	4833280
 halo	ukuran	20480
-kontrol	kompilasi	713111
-kontrol	jalan	1802679
-kontrol	memori	6737920
+kontrol	kompilasi	172930
+kontrol	jalan	612919
+kontrol	memori	8069120
 kontrol	ukuran	36352
-peristiwa	kompilasi	446041
-peristiwa	jalan	1843773
-peristiwa	memori	9052160
+peristiwa	kompilasi	177685
+peristiwa	jalan	68272
+peristiwa	memori	12554240
 peristiwa	ukuran	33280
