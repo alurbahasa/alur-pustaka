@@ -27,7 +27,14 @@ fungsi simpan_ke(jalur: teks, isi: teks): boolan
 selesai
 
 fungsi simpan(a: gui.Aplikasi, j: pr.Objek, area: pr.Objek, papan: pr.Objek)
-    var pilihan = tegas gui.berkas_simpan(a, j, "Simpan catatan", "Teks|*.txt|Semua|*.*", "", "catatan.txt")
+    var pilihan = tegas gui.berkas_simpan(
+        a,
+        j,
+        "Simpan catatan",
+        "Teks|*.txt|Semua|*.*",
+        "",
+        "catatan.txt",
+    )
     cocokkan pilihan
         kasus opsi.Opsi.Ada(jalur) maka
             var isi = gui.teks_ambil(a, area)
@@ -65,4 +72,3 @@ fungsi utama()
     selesai
     gui.lepas(a)
 selesai
-

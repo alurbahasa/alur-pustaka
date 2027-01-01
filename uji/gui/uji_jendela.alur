@@ -22,13 +22,12 @@ fungsi tunggu_jenis(k: *d.Keadaan, cari_detak: boolan): pr.Peristiwa
                 lanjut
         selesai
     selesai
-    kembalikan jd.tunggu(k)
 selesai
 
 uji "jendela: ukuran klien, pewaktu, dan penutupan"
     var k = opsi.buka(jd.baru())
     var j = jd.jendela(k, "uji", 10, 10, 320, 240)
-    pastikan(j != 0 dan jd.aktif(k, j), "buat")
+    pastikan(j != 0 dan d.aktif(k, j), "buat")
     var lebar = jd.lebar_klien(k, j)
     pastikan(lebar > 0 dan lebar <= 320, "lebar klien")
     var p = jd.pewaktu(k, j, 10)
@@ -41,7 +40,7 @@ uji "jendela: ukuran klien, pewaktu, dan penutupan"
         PostMessageW(h, 16, 0, 0)
     selesai
     pastikan(tunggu_jenis(k, salah).sumber == Objek(j), "ditutup")
-    pastikan(tidak jd.aktif(k, j), "handle basi")
+    pastikan(tidak d.aktif(k, j), "handle basi")
     pastikan(jd.tunggu(k).sumber == 0, "tanpa jendela")
     jd.lepas(k)
 selesai

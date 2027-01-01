@@ -2,6 +2,7 @@
 impor dasar sebagai d
 impor windows.lebar sebagai lb
 impor teks sebagai tk
+impor opsi
 
 # Satuan UTF-16 penyangga jalur, termasuk NUL.
 tetap jalur_maks = 4096
@@ -98,10 +99,14 @@ ekspor fungsi pesan_galat(k: *d.Keadaan, j: bulat, judul: teks, isi: teks): bool
     kembalikan kotak_pesan(k, j, judul, isi, 16) != 0
 selesai
 
-# 6 = Ya, 7 = Tidak, 0 = gagal.
-ekspor fungsi pesan_tanya(k: *d.Keadaan, j: bulat, judul: teks, isi: teks): bulat
-    # MB_YESNO | MB_ICONQUESTION = 36.
-    kembalikan kotak_pesan(k, j, judul, isi, 36)
+# `Tidak` = dialog gagal.
+ekspor fungsi pesan_tanya(k: *d.Keadaan, j: bulat, judul: teks, isi: teks): opsi.Opsi<boolan>
+    # MB_YESNO | MB_ICONQUESTION = 36; IDYES = 6.
+    var r = kotak_pesan(k, j, judul, isi, 36)
+    jika r == 0 maka
+        kembalikan opsi.Opsi.Tidak
+    selesai
+    kembalikan opsi.Opsi.Ada(r == 6)
 selesai
 
 # ---- Berkas ----

@@ -24,29 +24,14 @@ luar "user32.dll"
     fungsi GetMenuState(menu: bulat, id: taktanda32, bendera: taktanda32): bulat32
     fungsi CopyAcceleratorTableW(tabel: bulat, tujuan: *byte, jumlah: bulat32): bulat32
     fungsi CreateAcceleratorTableW(isi: *byte, jumlah: bulat32): bulat
-    fungsi DestroyAcceleratorTable(tabel: bulat): bulat32
 selesai
 
 fungsi slot_menu(k: *d.Keadaan, h: bulat): d.Slot
-    var s = opsi.buka(d.cari(k, h))
-    cocokkan s.jenis_objek
-        kasus d.JenisObjek.Menu maka
-            kembalikan s
-        kasus _ maka
-            pastikan(salah, "gui: handle bukan menu")
-            kembalikan s
-    selesai
+    kembalikan d.wajib(k, h, d.gol_menu)
 selesai
 
 fungsi slot_butir(k: *d.Keadaan, h: bulat): d.Slot
-    var s = opsi.buka(d.cari(k, h))
-    cocokkan s.jenis_objek
-        kasus d.JenisObjek.ButirMenu maka
-            kembalikan s
-        kasus _ maka
-            pastikan(salah, "gui: handle bukan butir menu")
-            kembalikan s
-    selesai
+    kembalikan d.wajib(k, h, d.gol_butir_menu)
 selesai
 
 # Objek native jendela pemilik menu.
@@ -219,7 +204,7 @@ fungsi tambah_akselerator(r: *api.RekamanJendela, pk: bulat, id: bulat)
         jika baru != 0 maka
             r.akselerator = baru
             jika lama != 0 maka
-                DestroyAcceleratorTable(lama)
+                api.hancurkan_akselerator(lama)
             selesai
         selesai
     selesai

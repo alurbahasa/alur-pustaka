@@ -51,8 +51,16 @@ ekspor fungsi dari_teks(s: teks): Lebar
     kembalikan w
 selesai
 
-# Seperti `dari_teks`, LF tanpa CR menjadi CRLF (kontrol EDIT banyak baris).
-ekspor fungsi dari_teks_crlf(s: teks): Lebar
+# Isi kontrol; `crlf` untuk kontrol EDIT banyak baris.
+ekspor fungsi dari_isi(s: teks, crlf: boolan): Lebar
+    jika crlf maka
+        kembalikan dari_teks_crlf(s)
+    selesai
+    kembalikan dari_teks(s)
+selesai
+
+# Seperti `dari_teks`, LF tanpa CR menjadi CRLF.
+fungsi dari_teks_crlf(s: teks): Lebar
     var n = panjang(s)
     var maks = 2 * n + 1
     var pu = alokasi<byte>(maks)

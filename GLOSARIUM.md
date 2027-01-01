@@ -11,7 +11,7 @@
 | `Peristiwa` | kejadian dari jendela atau kontrol |
 | `lebar` | teks UTF-16 untuk Windows |
 | `penyangga` | memori sementara berukuran tetap |
-| `Titik` | posisi x, y |
+| `golongan` | kelompok jenis handle |
 | `menu` | daftar perintah di jendela |
 | `pintasan` | tombol cepat butir menu |
 | `dialog` | kotak yang menunggu jawaban pengguna |

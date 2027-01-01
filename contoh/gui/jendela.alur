@@ -25,4 +25,3 @@ fungsi utama()
     selesai
     gui.lepas(a)
 selesai
-

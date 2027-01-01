@@ -9,6 +9,12 @@ $salin = Join-Path $Kerja 'salin'
 $gagal = @()
 Push-Location $salin
 try {
+    # Sumber wajib sudah dalam gaya baku `alur format`.
+    foreach ($f in Get-ChildItem gui, uji, contoh -Recurse -Filter *.alur) {
+        $asli = [IO.File]::ReadAllText($f.FullName).Replace("`r`n", "`n")
+        & $alur format $f.FullName
+        if ($LASTEXITCODE -ne 0 -or [IO.File]::ReadAllText($f.FullName).Replace("`r`n", "`n") -cne $asli) { $gagal += "$($f.Name): format" }
+    }
     foreach ($u in Get-ChildItem uji\gui\uji_*.alur) {
         "== $($u.Name)"
         & $alur uji "uji/gui/$($u.Name)" --pustaka-standar $std

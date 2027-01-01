@@ -8,6 +8,17 @@ tetap generasi_maks = 2147483647
 tetap geser_generasi = 32
 ekspor tetap topeng_indeks = 4294967295
 
+# Golongan jenis handle (bit).
+ekspor tetap berteks = 1
+ekspor tetap berkeadaan = 2
+ekspor tetap berbutir = 4
+ekspor tetap gol_jendela = 8
+ekspor tetap gol_menu = 16
+ekspor tetap gol_butir_menu = 32
+ekspor tetap gol_papan = 64
+ekspor tetap gol_kombo = 128
+ekspor tetap gol_area = 256
+
 ekspor jenis JenisObjek
     Jendela
     Label
@@ -106,20 +117,60 @@ selesai
 ekspor fungsi handle_dari(k: *Keadaan, natif: bulat, menu: boolan): bulat
     untuk i dalam 0 .. df.panjang(k.slot) lakukan
         var s = df.ambil(k.slot, i)
-        jika s.terisi dan s.natif == natif dan butir_menu(s.jenis_objek) == menu maka
+        jika s.terisi dan s.natif == natif dan (golongan(s.jenis_objek) bit_dan gol_butir_menu != 0) == menu maka
             kembalikan s.generasi geser_kiri geser_generasi bit_atau i
         selesai
     selesai
     kembalikan 0
 selesai
 
-fungsi butir_menu(j: JenisObjek): boolan
+ekspor fungsi golongan(j: JenisObjek): bulat
     cocokkan j
+        kasus JenisObjek.Jendela maka
+            kembalikan berteks + gol_jendela
+        kasus JenisObjek.Label maka
+            kembalikan berteks
+        kasus JenisObjek.Tombol maka
+            kembalikan berteks
+        kasus JenisObjek.Masukan maka
+            kembalikan berteks
+        kasus JenisObjek.AreaTeks maka
+            kembalikan berteks + gol_area
+        kasus JenisObjek.KotakCentang maka
+            kembalikan berteks + berkeadaan
+        kasus JenisObjek.Pilihan maka
+            kembalikan berteks + berkeadaan
+        kasus JenisObjek.Grup maka
+            kembalikan berteks
+        kasus JenisObjek.DaftarButir maka
+            kembalikan berbutir
+        kasus JenisObjek.Kombo maka
+            kembalikan berbutir + gol_kombo
+        kasus JenisObjek.Menu maka
+            kembalikan gol_menu
         kasus JenisObjek.ButirMenu maka
-            kembalikan benar
-        kasus _ maka
-            kembalikan salah
+            kembalikan gol_butir_menu
+        kasus JenisObjek.Pewaktu maka
+            kembalikan 0
+        kasus JenisObjek.PapanStatus maka
+            kembalikan gol_papan
     selesai
+selesai
+
+ekspor fungsi aktif(k: *Keadaan, handle: bulat): boolan
+    kembalikan opsi.punya(cari(k, handle))
+selesai
+
+# Handle basi = panik.
+ekspor fungsi bergolongan(k: *Keadaan, handle: bulat, gol: bulat): boolan
+    kembalikan golongan(opsi.buka(cari(k, handle)).jenis_objek) bit_dan gol != 0
+selesai
+
+# Slot bergolongan gol; handle basi atau salah jenis = panik.
+ekspor fungsi wajib(k: *Keadaan, handle: bulat, gol: bulat): Slot
+    var s = opsi.buka(cari(k, handle))
+    pastikan(golongan(s.jenis_objek) bit_dan gol != 0, "gui: jenis handle salah")
+    kembalikan s
 selesai
 
 # Membebaskan handle beserta seluruh turunannya dan peristiwa darinya.
@@ -152,10 +203,11 @@ selesai
 
 # `Detak` dan `UkuranBerubah` tidak ditumpuk per sumber.
 ekspor fungsi antre(k: *Keadaan, p: pr.Peristiwa)
-    jika digabung(p.jenis_peristiwa) maka
+    var kode = kode_gabung(p.jenis_peristiwa)
+    jika kode != 0 maka
         untuk i dalam 0 .. df.panjang(k.antrean) lakukan
             var q = df.ambil(k.antrean, i)
-            jika q.sumber == p.sumber dan sama(q.jenis_peristiwa, p.jenis_peristiwa) maka
+            jika q.sumber == p.sumber dan kode_gabung(q.jenis_peristiwa) == kode maka
                 kembalikan
             selesai
         selesai
@@ -163,34 +215,15 @@ ekspor fungsi antre(k: *Keadaan, p: pr.Peristiwa)
     df.tambah(&k.antrean, p)
 selesai
 
-fungsi digabung(j: pr.JenisPeristiwa): boolan
+# 0 = tidak digabung.
+fungsi kode_gabung(j: pr.JenisPeristiwa): bulat
     cocokkan j
         kasus pr.JenisPeristiwa.Detak maka
-            kembalikan benar
+            kembalikan 1
         kasus pr.JenisPeristiwa.UkuranBerubah maka
-            kembalikan benar
+            kembalikan 2
         kasus _ maka
-            kembalikan salah
-    selesai
-selesai
-
-# Hanya untuk jenis yang digabung.
-fungsi sama(a: pr.JenisPeristiwa, b: pr.JenisPeristiwa): boolan
-    cocokkan a
-        kasus pr.JenisPeristiwa.Detak maka
-            cocokkan b
-                kasus pr.JenisPeristiwa.Detak maka
-                    kembalikan benar
-                kasus _ maka
-                    kembalikan salah
-            selesai
-        kasus _ maka
-            cocokkan b
-                kasus pr.JenisPeristiwa.UkuranBerubah maka
-                    kembalikan benar
-                kasus _ maka
-                    kembalikan salah
-            selesai
+            kembalikan 0
     selesai
 selesai
 
@@ -225,7 +258,7 @@ ekspor fungsi jendela_pertama(k: *Keadaan): bulat
     kembalikan 0
 selesai
 
-ekspor fungsi buang_peristiwa(k: *Keadaan, sumber: bulat)
+fungsi buang_peristiwa(k: *Keadaan, sumber: bulat)
     var i = 0
     selama i < df.panjang(k.antrean) lakukan
         var p = df.ambil(k.antrean, i)
@@ -235,6 +268,11 @@ ekspor fungsi buang_peristiwa(k: *Keadaan, sumber: bulat)
             i = i + 1
         selesai
     selesai
+selesai
+
+# Piksel `dpi` ke satuan logis 96 DPI.
+ekspor fungsi logis(n: bulat, dpi: bulat): bulat
+    kembalikan (n * 96 + dpi / 2) / dpi
 selesai
 
 # Piksel 96 DPI ke piksel `dpi`, dibulatkan seperti `MulDiv`.
@@ -249,12 +287,5 @@ selesai
 
 # Objek native jendela; handle basi atau salah jenis = panik.
 ekspor fungsi natif_jendela(k: *Keadaan, j: bulat): bulat
-    var s = opsi.buka(cari(k, j))
-    cocokkan s.jenis_objek
-        kasus JenisObjek.Jendela maka
-            kembalikan s.natif
-        kasus _ maka
-            pastikan(salah, "gui: handle bukan jendela")
-            kembalikan 0
-    selesai
+    kembalikan wajib(k, j, gol_jendela).natif
 selesai

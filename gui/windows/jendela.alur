@@ -32,8 +32,9 @@ rekaman Pesan
     y: bulat32
 selesai
 
+tetap kelas_jendela = "AlurWindow"
+
 luar "kernel32.dll"
-    fungsi GetModuleHandleW(nama: bulat): bulat
     fungsi GetLastError(): taktanda32
 selesai
 
@@ -41,32 +42,14 @@ luar "user32.dll"
     fungsi SetProcessDpiAwarenessContext(konteks: bulat): bulat32
     fungsi RegisterClassExW(kelas: *KelasJendela): taktanda32
     fungsi LoadCursorW(inst: bulat, nama: bulat): bulat
-    fungsi CreateWindowExW(
-        gaya_ex: taktanda32,
-        kelas: *byte,
-        judul: *byte,
-        gaya: taktanda32,
-        x: bulat32,
-        y: bulat32,
-        l: bulat32,
-        t: bulat32,
-        induk: bulat,
-        menu: bulat,
-        inst: bulat,
-        param: bulat,
-    ): bulat
     fungsi DefWindowProcW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat
-    fungsi ShowWindow(h: bulat, cmd: bulat32): bulat32
     fungsi UpdateWindow(h: bulat): bulat32
-    fungsi DestroyWindow(h: bulat): bulat32
     fungsi PostMessageW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat32
-    fungsi SendMessageW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat
     fungsi GetMessageW(msg: *Pesan, h: bulat, a: taktanda32, b: taktanda32): bulat32
     fungsi TranslateMessage(msg: *Pesan): bulat32
     fungsi DispatchMessageW(msg: *Pesan): bulat
     fungsi IsDialogMessageW(h: bulat, msg: *Pesan): bulat32
     fungsi TranslateAcceleratorW(h: bulat, tabel: bulat, msg: *Pesan): bulat32
-    fungsi DestroyAcceleratorTable(tabel: bulat): bulat32
     fungsi GetAncestor(h: bulat, bendera: taktanda32): bulat
     fungsi GetKeyState(kunci: bulat32): taktanda32
     fungsi SetFocus(h: bulat): bulat
@@ -83,7 +66,6 @@ luar "user32.dll"
     fungsi GetSysColor(i: bulat32): taktanda32
     fungsi GetSysColorBrush(i: bulat32): bulat
     fungsi IsWindowEnabled(h: bulat): bulat32
-    fungsi GetWindow(h: bulat, cmd: taktanda32): bulat
     fungsi GetClientRect(h: bulat, r: *api.Kotak): bulat32
     fungsi SetWindowPos(
         h: bulat,
@@ -128,7 +110,7 @@ ekspor fungsi lepas(k: *d.Keadaan)
 selesai
 
 fungsi daftar_kelas(): boolan
-    var nama = lb.dari_teks("AlurWindow")
+    var nama = lb.dari_teks(kelas_jendela)
     var ok = salah
     tidak_aman
         var kelas = KelasJendela(
@@ -137,7 +119,7 @@ fungsi daftar_kelas(): boolan
             proc: alamat_sistem(prosedur),
             ekstra_kelas: 0,
             ekstra_jendela: 0,
-            inst: GetModuleHandleW(0),
+            inst: api.instans(),
             ikon: 0,
             # IDC_ARROW = 32512; latar COLOR_WINDOW + 1.
             kursor: LoadCursorW(0, 32512),
@@ -157,28 +139,25 @@ selesai
 
 # Jendela tersembunyi; ukuran luar dalam satuan logis 96 DPI. 0 bila OS gagal.
 ekspor fungsi jendela(k: *d.Keadaan, judul: teks, x: bulat, y: bulat, l: bulat, t: bulat): bulat
-    var kelas = lb.dari_teks("AlurWindow")
+    var kelas = lb.dari_teks(kelas_jendela)
     var w = lb.dari_teks(judul)
-    var h = 0
     var dpi = 0
     tidak_aman
         dpi = bulat(GetDpiForSystem())
-        # WS_OVERLAPPEDWINDOW = 13565952.
-        h = CreateWindowExW(
-            0,
-            kelas.data,
-            w.data,
-            13565952,
-            api.piksel(x, dpi),
-            api.piksel(y, dpi),
-            api.piksel(l, dpi),
-            api.piksel(t, dpi),
-            0,
-            0,
-            GetModuleHandleW(0),
-            0,
-        )
     selesai
+    # WS_OVERLAPPEDWINDOW = 13565952.
+    var h = api.buat_native(
+        0,
+        kelas.data,
+        w.data,
+        13565952,
+        api.piksel(x, dpi),
+        api.piksel(y, dpi),
+        api.piksel(l, dpi),
+        api.piksel(t, dpi),
+        0,
+        0,
+    )
     lb.lepas(w)
     lb.lepas(kelas)
     jika h == 0 maka
@@ -205,30 +184,19 @@ selesai
 
 ekspor fungsi tampilkan(k: *d.Keadaan, j: bulat)
     var h = d.natif_jendela(k, j)
+    api.tampil(h, benar)
     tidak_aman
-        # SW_SHOW = 5.
-        ShowWindow(h, 5)
         UpdateWindow(h)
     selesai
 selesai
 
 ekspor fungsi sembunyikan(k: *d.Keadaan, j: bulat)
-    var h = d.natif_jendela(k, j)
-    tidak_aman
-        ShowWindow(h, 0)
-    selesai
-selesai
-
-ekspor fungsi aktif(k: *d.Keadaan, j: bulat): boolan
-    kembalikan opsi.punya(d.cari(k, j))
+    api.tampil(d.natif_jendela(k, j), salah)
 selesai
 
 # Tanpa peristiwa `Ditutup`.
 ekspor fungsi hancurkan(k: *d.Keadaan, j: bulat)
-    var h = d.natif_jendela(k, j)
-    tidak_aman
-        DestroyWindow(h)
-    selesai
+    api.hancurkan_native(d.natif_jendela(k, j))
 selesai
 
 # Sisi area klien dalam satuan logis.
@@ -246,7 +214,7 @@ fungsi sisi_klien(k: *d.Keadaan, j: bulat, mendatar: boolan): bulat
     jika mendatar maka
         n = bulat(kotak.kanan)
     selesai
-    kembalikan (n * 96 + dpi / 2) / dpi
+    kembalikan d.logis(n, dpi)
 selesai
 
 ekspor fungsi lebar_klien(k: *d.Keadaan, j: bulat): bulat
@@ -307,28 +275,24 @@ selesai
 # Lebar logis tiap bagian papan status dipulihkan dari tepi lama, lalu diskalakan.
 fungsi papan_dpi(papan: bulat, lama: bulat, baru_dpi: bulat)
     tidak_aman
-        # SB_GETPARTS = 1030, SB_SETPARTS = 1028.
-        var n = SendMessageW(papan, 1030, 0, 0)
+        var n = api.jumlah_tepi(papan)
         jika n < 1 maka
             kembalikan
         selesai
         var p = alokasi<bulat32>(n)
-        var alamat = bulat_dari_penunjuk(penunjuk_ke<byte>(p))
-        SendMessageW(papan, 1030, n, alamat)
+        api.ambil_tepi(papan, p, n)
         var tepi = irisan(p, n)
         var sebelum = 0
         var kanan = 0
         untuk i dalam 0 .. n - 1 lakukan
             var e = bulat(tepi[i])
-            kanan = kanan + d.skala(((e - sebelum) * 96 + lama / 2) / lama, baru_dpi)
+            kanan = kanan + d.skala(d.logis(e - sebelum, lama), baru_dpi)
             tepi[i] = bulat32(kanan)
             sebelum = e
         selesai
         tepi[n - 1] = -1
-        SendMessageW(papan, 1028, n, alamat)
+        api.pasang_tepi(papan, p, n)
         bebaskan(p, n)
-        # WM_SIZE = 5.
-        SendMessageW(papan, 5, 0, 0)
     selesai
 selesai
 
@@ -352,8 +316,7 @@ fungsi terapkan_dpi(h: bulat, dpi: bulat, saran: bulat)
                 SetWindowPos(h, 0, 0, 0, api.piksel(r.lebar, dpi), api.piksel(r.tinggi, dpi), 22)
             selesai
         selesai
-        # GW_CHILD = 5, GW_HWNDNEXT = 2.
-        var c = GetWindow(h, 5)
+        var c = api.tetangga(h, api.anak)
         selama c != 0 lakukan
             jika c == r.papan maka
                 papan_dpi(c, dpi_lama, dpi)
@@ -369,11 +332,8 @@ fungsi terapkan_dpi(h: bulat, dpi: bulat, saran: bulat)
                     20,
                 )
             selesai
-            jika r.font != 0 maka
-                # WM_SETFONT = 48.
-                SendMessageW(c, 48, r.font, 1)
-            selesai
-            c = GetWindow(c, 2)
+            api.pasang_font(c, r.font)
+            c = api.tetangga(c, api.berikut)
         selesai
         jika font_lama != 0 maka
             DeleteObject(font_lama)
@@ -455,7 +415,7 @@ fungsi bersihkan(h: bulat)
     tidak_aman
         var r = api.rekaman_jendela(h)
         var k = penunjuk_ke<d.Keadaan>(r.keadaan)
-        var c = GetWindow(h, 5)
+        var c = api.tetangga(h, api.anak)
         selama c != 0 lakukan
             jika c != r.papan dan api.berekaman(c) maka
                 bebaskan(
@@ -464,14 +424,14 @@ fungsi bersihkan(h: bulat)
                 )
                 api.lepas_rekaman(c)
             selesai
-            c = GetWindow(c, 2)
+            c = api.tetangga(c, api.berikut)
         selesai
         d.hapus(k, r.pegangan)
         jika r.font != 0 maka
             DeleteObject(r.font)
         selesai
         jika r.akselerator != 0 maka
-            DestroyAcceleratorTable(r.akselerator)
+            api.hancurkan_akselerator(r.akselerator)
         selesai
         api.lepas_rekaman(h)
         bebaskan(r, 1)
@@ -519,14 +479,14 @@ luar fungsi prosedur(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
             # WM_SIZE = 5; papan status tidak menata dirinya sendiri.
         lainnya jika pesan == 5 maka
             jika r.papan != 0 maka
-                SendMessageW(r.papan, 5, 0, 0)
+                api.tata_papan(r.papan)
             selesai
             antre(k, pr.JenisPeristiwa.UkuranBerubah, r.pegangan)
             kembalikan 0
             # WM_CLOSE = 16.
         lainnya jika pesan == 16 maka
             antre(k, pr.JenisPeristiwa.Ditutup, r.pegangan)
-            DestroyWindow(h)
+            api.hancurkan_native(h)
             kembalikan 0
             # WM_DESTROY = 2.
         lainnya jika pesan == 2 maka
@@ -566,7 +526,7 @@ fungsi diurus_dialog(msg: *Pesan): boolan
         # WM_KEYDOWN = 256, VK_TAB = 9, VK_CONTROL = 17, VK_SHIFT = 16.
         jika m.pesan == 256 dan m.w == 9 dan tidak ditekan(17) maka
             # WM_GETDLGCODE = 135; DLGC_WANTTAB = 2.
-            jika SendMessageW(m.jendela, 135, 0, 0) bit_dan 2 != 0 maka
+            jika api.kirim(m.jendela, 135, 0, 0) bit_dan 2 != 0 maka
                 var mundur = bulat32(0)
                 jika ditekan(16) maka
                     mundur = 1
@@ -603,10 +563,12 @@ ekspor fungsi tunggu(k: *d.Keadaan): pr.Peristiwa
                 kembalikan p
             kasus opsi.Opsi.Tidak maka
                 jika d.jendela_pertama(k) == 0 maka
-                    kembalikan pr.Peristiwa(jenis_peristiwa: pr.JenisPeristiwa.Ditutup, sumber: Objek(0))
+                    kembalikan pr.Peristiwa(
+                        jenis_peristiwa: pr.JenisPeristiwa.Ditutup,
+                        sumber: Objek(0),
+                    )
                 selesai
                 pompa()
         selesai
     selesai
-    kembalikan pr.Peristiwa(jenis_peristiwa: pr.JenisPeristiwa.Ditutup, sumber: Objek(0))
 selesai

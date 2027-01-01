@@ -50,9 +50,9 @@ uji "dialog: pesan"
     siapkan(k, j, 2)
     pastikan(dl.pesan_galat(k, j, "uji", "galat"), "galat")
     siapkan(k, j, 6)
-    pastikan(dl.pesan_tanya(k, j, "uji", "ya?") == 6, "ya")
+    pastikan(opsi.buka(dl.pesan_tanya(k, j, "uji", "ya?")), "ya")
     siapkan(k, j, 7)
-    pastikan(dl.pesan_tanya(k, j, "uji", "tidak?") == 7, "tidak")
+    pastikan(tidak opsi.buka(dl.pesan_tanya(k, j, "uji", "tidak?")), "tidak")
     jd.lepas(k)
 selesai
 
