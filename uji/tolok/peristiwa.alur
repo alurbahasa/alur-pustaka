@@ -1,5 +1,6 @@
 # Klik tombol lalu ambil peristiwanya.
 impor gui.dasar sebagai d
+impor gui.peristiwa sebagai pr
 impor gui.windows.jendela sebagai jd
 impor gui.windows.kontrol sebagai kt
 impor konsol sebagai ks
@@ -11,7 +12,7 @@ luar "user32.dll"
 selesai
 
 fungsi utama()
-    var k = jd.baru()
+    var k = opsi.buka(jd.baru())
     var j = jd.jendela(k, "tolok", 0, 0, 400, 300)
     var tb = kt.tombol(k, j, "ok", 0, 0, 80, 24)
     var h = opsi.buka(d.cari(k, tb)).natif
@@ -24,7 +25,7 @@ fungsi utama()
         var klik = salah
         selama tidak klik lakukan
             cocokkan jd.tunggu(k).jenis_peristiwa
-                kasus d.JenisPeristiwa.Diklik maka
+                kasus pr.JenisPeristiwa.Diklik maka
                     klik = benar
                 kasus _ maka
                     lanjut

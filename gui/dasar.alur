@@ -1,6 +1,7 @@
 # Keadaan GUI tanpa global: tabel handle, antrean peristiwa, skala DPI.
 impor daftar sebagai df
 impor opsi
+impor peristiwa sebagai pr
 
 # Handle = generasi (32 bit atas) dan indeks (32 bit bawah); 0 tidak pernah sah.
 tetap generasi_maks = 2147483647
@@ -24,21 +25,6 @@ ekspor jenis JenisObjek
     PapanStatus
 selesai
 
-ekspor jenis JenisPeristiwa
-    Diklik
-    NilaiBerubah
-    ButirBerubah
-    MenuDipilih
-    Detak
-    UkuranBerubah
-    Ditutup
-selesai
-
-ekspor rekaman Peristiwa
-    jenis_peristiwa: JenisPeristiwa
-    sumber: bulat
-selesai
-
 ekspor rekaman Slot
     natif: bulat
     induk: bulat
@@ -50,14 +36,14 @@ selesai
 ekspor rekaman Keadaan
     slot: df.Daftar<Slot>
     bebas: df.Daftar<bulat>
-    antrean: df.Daftar<Peristiwa>
+    antrean: df.Daftar<pr.Peristiwa>
 selesai
 
 ekspor fungsi baru(): *Keadaan
     var k = alokasi<Keadaan>(1)
     k.slot = df.baru<Slot>()
     k.bebas = df.baru<bulat>()
-    k.antrean = df.baru<Peristiwa>()
+    k.antrean = df.baru<pr.Peristiwa>()
     kembalikan k
 selesai
 
@@ -165,7 +151,7 @@ fungsi bebaskan_slot(k: *Keadaan, i: bulat)
 selesai
 
 # `Detak` dan `UkuranBerubah` tidak ditumpuk per sumber.
-ekspor fungsi antre(k: *Keadaan, p: Peristiwa)
+ekspor fungsi antre(k: *Keadaan, p: pr.Peristiwa)
     jika digabung(p.jenis_peristiwa) maka
         untuk i dalam 0 .. df.panjang(k.antrean) lakukan
             var q = df.ambil(k.antrean, i)
@@ -177,11 +163,11 @@ ekspor fungsi antre(k: *Keadaan, p: Peristiwa)
     df.tambah(&k.antrean, p)
 selesai
 
-fungsi digabung(j: JenisPeristiwa): boolan
+fungsi digabung(j: pr.JenisPeristiwa): boolan
     cocokkan j
-        kasus JenisPeristiwa.Detak maka
+        kasus pr.JenisPeristiwa.Detak maka
             kembalikan benar
-        kasus JenisPeristiwa.UkuranBerubah maka
+        kasus pr.JenisPeristiwa.UkuranBerubah maka
             kembalikan benar
         kasus _ maka
             kembalikan salah
@@ -189,18 +175,18 @@ fungsi digabung(j: JenisPeristiwa): boolan
 selesai
 
 # Hanya untuk jenis yang digabung.
-fungsi sama(a: JenisPeristiwa, b: JenisPeristiwa): boolan
+fungsi sama(a: pr.JenisPeristiwa, b: pr.JenisPeristiwa): boolan
     cocokkan a
-        kasus JenisPeristiwa.Detak maka
+        kasus pr.JenisPeristiwa.Detak maka
             cocokkan b
-                kasus JenisPeristiwa.Detak maka
+                kasus pr.JenisPeristiwa.Detak maka
                     kembalikan benar
                 kasus _ maka
                     kembalikan salah
             selesai
         kasus _ maka
             cocokkan b
-                kasus JenisPeristiwa.UkuranBerubah maka
+                kasus pr.JenisPeristiwa.UkuranBerubah maka
                     kembalikan benar
                 kasus _ maka
                     kembalikan salah
@@ -209,7 +195,7 @@ fungsi sama(a: JenisPeristiwa, b: JenisPeristiwa): boolan
 selesai
 
 # Peristiwa tertua.
-ekspor fungsi ambil_peristiwa(k: *Keadaan): opsi.Opsi<Peristiwa>
+ekspor fungsi ambil_peristiwa(k: *Keadaan): opsi.Opsi<pr.Peristiwa>
     jika df.panjang(k.antrean) == 0 maka
         kembalikan opsi.Opsi.Tidak
     selesai
@@ -219,9 +205,9 @@ ekspor fungsi ambil_peristiwa(k: *Keadaan): opsi.Opsi<Peristiwa>
 selesai
 
 # `Ditutup` tetap diserahkan sesudah sumbernya hancur.
-fungsi penutupan(j: JenisPeristiwa): boolan
+fungsi penutupan(j: pr.JenisPeristiwa): boolan
     cocokkan j
-        kasus JenisPeristiwa.Ditutup maka
+        kasus pr.JenisPeristiwa.Ditutup maka
             kembalikan benar
         kasus _ maka
             kembalikan salah
@@ -243,7 +229,7 @@ ekspor fungsi buang_peristiwa(k: *Keadaan, sumber: bulat)
     var i = 0
     selama i < df.panjang(k.antrean) lakukan
         var p = df.ambil(k.antrean, i)
-        jika p.sumber == sumber dan tidak penutupan(p.jenis_peristiwa) maka
+        jika bulat(p.sumber) == sumber dan tidak penutupan(p.jenis_peristiwa) maka
             df.hapus_di(&k.antrean, i)
         lainnya
             i = i + 1

@@ -1,0 +1,28 @@
+# Salin isi masukan ke label saat tombol ditekan.
+impor gui.gui sebagai gui
+impor gui.peristiwa sebagai pr
+impor teks sebagai tk
+
+fungsi utama()
+    var a = tegas gui.baru()
+    var j = tegas gui.jendela(a, "Alur GUI", 100, 100, 480, 220)
+    var info = tegas gui.label(a, j, "Masukkan teks lalu tekan tombol", 20, 20, 420, 30)
+    var isian = tegas gui.masukan(a, j, "", 20, 60, 420, 28)
+    var ok = tegas gui.tombol(a, j, "OK", 20, 105, 100, 32)
+    gui.tampilkan(a, j)
+    selama gui.aktif(a, j) lakukan
+        var p = gui.tunggu(a)
+        cocokkan p.jenis_peristiwa
+            kasus pr.JenisPeristiwa.Diklik maka
+                jika bulat(p.sumber) == bulat(ok) maka
+                    var isi = gui.teks_ambil(a, isian)
+                    gui.teks_atur(a, info, tk.lihat(isi))
+                    tk.lepas(isi)
+                selesai
+            kasus _ maka
+                lanjut
+        selesai
+    selesai
+    gui.lepas(a)
+selesai
+

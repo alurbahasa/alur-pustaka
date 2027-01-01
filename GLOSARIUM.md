@@ -16,3 +16,5 @@
 | `pintasan` | tombol cepat butir menu |
 | `dialog` | kotak yang menunggu jawaban pengguna |
 | `HasilDialog` | dipilih, batal, atau gagal |
+| `Objek` | pegangan jendela, kontrol, menu, atau pewaktu |
+| `Aplikasi` | keadaan satu aplikasi GUI |

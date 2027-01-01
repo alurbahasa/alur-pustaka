@@ -1,0 +1,31 @@
+# Uji API publik `gui`.
+impor gui.gui sebagai gui
+impor gui.peristiwa sebagai pr
+
+uji "gui: kontrol, centang, tampil, dan hancur"
+    var a = tegas gui.baru()
+    var j = tegas gui.jendela(a, "uji", 0, 0, 400, 300)
+    var r1 = tegas gui.pilihan(a, j, "a", 0, 0, 80, 20)
+    var r2 = tegas gui.pilihan(a, j, "b", 0, 20, 80, 20)
+    tegas gui.tombol(a, j, "ok", 0, 40, 80, 24)
+    var r3 = tegas gui.pilihan(a, j, "c", 0, 70, 80, 20)
+    var r4 = tegas gui.pilihan(a, j, "d", 0, 90, 80, 20)
+    gui.centang_atur(a, r1, benar)
+    gui.centang_atur(a, r3, benar)
+    # Menghapus awal grup kedua tidak menggabungkan grup.
+    gui.hancurkan(a, r3)
+    gui.centang_atur(a, r4, benar)
+    pastikan(gui.dicentang(a, r1) dan gui.dicentang(a, r4) dan tidak gui.aktif(a, r3), "grup")
+    gui.sembunyikan(a, r2)
+    gui.tampilkan(a, r2)
+    var bar = tegas gui.menu_bar(a, j)
+    var m = tegas gui.menu(a, bar, "m")
+    var b = tegas gui.butir_menu(a, m, "b")
+    gui.centang_atur(a, b, benar)
+    pastikan(gui.dicentang(a, b), "butir menu")
+    gui.hancurkan(a, j)
+    pastikan(tidak gui.aktif(a, r1), "ikut hancur")
+    var p = gui.tunggu(a)
+    pastikan(bulat(p.sumber) == 0, "tanpa jendela")
+    gui.lepas(a)
+selesai

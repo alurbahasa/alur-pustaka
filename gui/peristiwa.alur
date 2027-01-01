@@ -1,0 +1,19 @@
+# Tipe publik: pegangan objek dan peristiwa.
+
+# Pegangan jendela, kontrol, menu, butir menu, pewaktu, atau papan status.
+ekspor jenis Objek = bulat
+
+ekspor jenis JenisPeristiwa
+    Diklik
+    NilaiBerubah
+    ButirBerubah
+    MenuDipilih
+    Detak
+    UkuranBerubah
+    Ditutup
+selesai
+
+ekspor rekaman Peristiwa
+    jenis_peristiwa: JenisPeristiwa
+    sumber: Objek
+selesai

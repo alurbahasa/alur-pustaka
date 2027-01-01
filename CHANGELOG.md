@@ -15,6 +15,8 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Modul `gui.windows.lebar`: konversi UTF-8 dan UTF-16, LF dan CRLF.
 - Modul `gui.windows.menu`: menu, butir, centang, dan pintasan.
 - Modul `gui.windows.dialog`: dialog pesan, berkas, dan folder.
+- API publik `gui.gui` dan tipe `gui.peristiwa`.
+- Contoh `contoh/gui`.
 
 
 ## [0.0.0] - 2026-11-09

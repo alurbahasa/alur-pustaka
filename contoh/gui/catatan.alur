@@ -1,0 +1,68 @@
+# Pencatat: tulis catatan, simpan ke berkas pilihan lewat menu atau Ctrl+S.
+impor gui.gui sebagai gui
+impor gui.peristiwa sebagai pr
+impor berkas
+impor opsi
+impor teks sebagai tk
+
+fungsi simpan_ke(jalur: teks, isi: teks): boolan
+    var data = tk.salin_teks(isi)
+    var ok = salah
+    jika berkas.buka(jalur, berkas.ModeBuka.Tulis) galat g maka
+        ok = salah
+    lainnya b
+        jika berkas.tulis_semua(b, irisan(data.data, bulat(data.panjang))) galat g maka
+            ok = salah
+        lainnya v
+            ok = v
+        selesai
+        jika berkas.tutup(b) galat g maka
+            ok = salah
+        lainnya v
+            ok = ok dan v
+        selesai
+    selesai
+    tk.lepas(data)
+    kembalikan ok
+selesai
+
+fungsi simpan(a: gui.Aplikasi, j: pr.Objek, area: pr.Objek, papan: pr.Objek)
+    var pilihan = tegas gui.berkas_simpan(a, j, "Simpan catatan", "Teks|*.txt|Semua|*.*", "", "catatan.txt")
+    cocokkan pilihan
+        kasus opsi.Opsi.Ada(jalur) maka
+            var isi = gui.teks_ambil(a, area)
+            jika simpan_ke(tk.lihat(jalur), tk.lihat(isi)) maka
+                gui.papan_status_teks(a, papan, 1, "Tersimpan.")
+            lainnya
+                gui.pesan_galat(a, j, "Pencatat", "Gagal menyimpan catatan.")
+            selesai
+            tk.lepas(isi)
+            tk.lepas(jalur)
+        kasus opsi.Opsi.Tidak maka
+            gui.papan_status_teks(a, papan, 1, "Batal.")
+    selesai
+selesai
+
+fungsi utama()
+    var a = tegas gui.baru()
+    var j = tegas gui.jendela(a, "Pencatat Alur", 100, 100, 480, 420)
+    var bar = tegas gui.menu_bar(a, j)
+    var m = tegas gui.menu(a, bar, "&Berkas")
+    var butir = tegas gui.butir_menu(a, m, "&Simpan\tCtrl+S")
+    var area = tegas gui.area_teks(a, j, "", 10, 10, 440, 320)
+    var papan = tegas gui.papan_status(a, j, 1)
+    gui.tampilkan(a, j)
+    selama gui.aktif(a, j) lakukan
+        var p = gui.tunggu(a)
+        cocokkan p.jenis_peristiwa
+            kasus pr.JenisPeristiwa.MenuDipilih maka
+                jika bulat(p.sumber) == bulat(butir) maka
+                    simpan(a, j, area, papan)
+                selesai
+            kasus _ maka
+                lanjut
+        selesai
+    selesai
+    gui.lepas(a)
+selesai
+

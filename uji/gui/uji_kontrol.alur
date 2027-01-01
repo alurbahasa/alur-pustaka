@@ -1,5 +1,6 @@
 # Uji `gui.windows.kontrol`.
 impor gui.dasar sebagai d
+impor gui.peristiwa sebagai pr
 impor gui.windows.jendela sebagai jd
 impor gui.windows.kontrol sebagai kt
 impor opsi
@@ -16,7 +17,7 @@ fungsi sama(a: tk.TeksMilik, b: teks): boolan
 selesai
 
 uji "kontrol: teks, klik, dan centang"
-    var k = jd.baru()
+    var k = opsi.buka(jd.baru())
     var j = jd.jendela(k, "uji", 0, 0, 400, 300)
     kt.label(k, j, "nama", 0, 0, 100, 20)
     var tb = kt.tombol(k, j, "ok", 0, 30, 80, 24)
@@ -40,8 +41,8 @@ uji "kontrol: teks, klik, dan centang"
     selama tidak klik lakukan
         var p = jd.tunggu(k)
         cocokkan p.jenis_peristiwa
-            kasus d.JenisPeristiwa.Diklik maka
-                klik = p.sumber == tb
+            kasus pr.JenisPeristiwa.Diklik maka
+                klik = bulat(p.sumber) == tb
             kasus _ maka
                 lanjut
         selesai
@@ -50,7 +51,7 @@ uji "kontrol: teks, klik, dan centang"
 selesai
 
 uji "kontrol: butir dan papan status"
-    var k = jd.baru()
+    var k = opsi.buka(jd.baru())
     var j = jd.jendela(k, "uji", 0, 0, 400, 300)
     var isi = [kt.daftar(k, j, 0, 0, 100, 80), kt.kombo(k, j, 110, 0, 100, 80)]
     untuk i dalam 0 .. 2 lakukan

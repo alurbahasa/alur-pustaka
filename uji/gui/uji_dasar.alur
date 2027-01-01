@@ -1,5 +1,6 @@
 # Uji `gui.dasar`.
 impor gui.dasar sebagai d
+impor gui.peristiwa sebagai pr ambil Objek
 impor opsi
 
 uji "dasar: handle basi ditolak sesudah slot dipakai ulang"
@@ -21,7 +22,7 @@ uji "dasar: hapus jendela membebaskan turunan dan peristiwanya"
     var m = d.daftarkan(k, 2, j, d.JenisObjek.Menu)
     var b = d.daftarkan(k, 1, m, d.JenisObjek.ButirMenu)
     pastikan(d.handle_dari(k, 1, benar) == b dan d.handle_dari(k, 1, salah) == j, "ruang id")
-    d.antre(k, d.Peristiwa(jenis_peristiwa: d.JenisPeristiwa.MenuDipilih, sumber: b))
+    d.antre(k, pr.Peristiwa(jenis_peristiwa: pr.JenisPeristiwa.MenuDipilih, sumber: Objek(b)))
     d.hapus(k, j)
     pastikan(tidak opsi.punya(d.cari(k, m)) dan tidak opsi.punya(d.cari(k, b)), "turunan")
     pastikan(tidak opsi.punya(d.ambil_peristiwa(k)), "peristiwa")
@@ -40,9 +41,9 @@ selesai
 
 uji "dasar: antrean berurutan dan detak digabung"
     var k = d.baru()
-    d.antre(k, d.Peristiwa(jenis_peristiwa: d.JenisPeristiwa.Detak, sumber: 5))
-    d.antre(k, d.Peristiwa(jenis_peristiwa: d.JenisPeristiwa.UkuranBerubah, sumber: 5))
-    d.antre(k, d.Peristiwa(jenis_peristiwa: d.JenisPeristiwa.Detak, sumber: 5))
+    d.antre(k, pr.Peristiwa(jenis_peristiwa: pr.JenisPeristiwa.Detak, sumber: Objek(5)))
+    d.antre(k, pr.Peristiwa(jenis_peristiwa: pr.JenisPeristiwa.UkuranBerubah, sumber: Objek(5)))
+    d.antre(k, pr.Peristiwa(jenis_peristiwa: pr.JenisPeristiwa.Detak, sumber: Objek(5)))
     pastikan(opsi.buka(d.ambil_peristiwa(k)).sumber == 5, "detak")
     pastikan(opsi.punya(d.ambil_peristiwa(k)), "ukuran")
     pastikan(tidak opsi.punya(d.ambil_peristiwa(k)), "kosong")
@@ -56,9 +57,9 @@ selesai
 uji "dasar: Ditutup bertahan sesudah jendela dihapus"
     var k = d.baru()
     var j = d.daftarkan(k, 1, 0, d.JenisObjek.Jendela)
-    d.antre(k, d.Peristiwa(jenis_peristiwa: d.JenisPeristiwa.Ditutup, sumber: j))
+    d.antre(k, pr.Peristiwa(jenis_peristiwa: pr.JenisPeristiwa.Ditutup, sumber: Objek(j)))
     d.hapus(k, j)
-    pastikan(opsi.buka(d.ambil_peristiwa(k)).sumber == j, "ditutup")
+    pastikan(bulat(opsi.buka(d.ambil_peristiwa(k)).sumber) == j, "ditutup")
     pastikan(d.jendela_pertama(k) == 0, "tanpa jendela")
     d.lepas(k)
 selesai

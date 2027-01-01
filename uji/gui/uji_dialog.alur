@@ -1,6 +1,7 @@
 # Uji `gui.windows.dialog`: pewaktu menjawab dialog yang sedang tampil.
 impor gui.dasar sebagai d
 impor gui.windows.jendela sebagai jd
+impor opsi
 impor gui.windows.dialog sebagai dl
 
 luar "user32.dll"
@@ -40,7 +41,7 @@ fungsi batal(h: dl.HasilDialog): boolan
 selesai
 
 uji "dialog: pesan"
-    var k = jd.baru()
+    var k = opsi.buka(jd.baru())
     var j = jd.jendela(k, "uji", 0, 0, 400, 300)
     jd.tampilkan(k, j)
     # IDCANCEL = 2, IDYES = 6, IDNO = 7.
@@ -56,7 +57,7 @@ uji "dialog: pesan"
 selesai
 
 uji "dialog: berkas dan folder dibatalkan"
-    var k = jd.baru()
+    var k = opsi.buka(jd.baru())
     var j = jd.jendela(k, "uji", 0, 0, 400, 300)
     jd.tampilkan(k, j)
     siapkan(k, j, 2)

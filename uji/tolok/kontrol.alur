@@ -1,12 +1,13 @@
 # Buat kontrol, isi dan baca daftar, ganti dan baca teks.
 impor gui.windows.jendela sebagai jd
 impor gui.windows.kontrol sebagai kt
+impor opsi
 impor konsol sebagai ks
 impor teks sebagai tk
 impor teks.pembangun sebagai bgn
 
 fungsi utama()
-    var k = jd.baru()
+    var k = opsi.buka(jd.baru())
     var j = jd.jendela(k, "tolok", 0, 0, 400, 300)
     untuk i dalam 0 .. 200 lakukan
         kt.label(k, j, "label", 0, 0, 100, 20)

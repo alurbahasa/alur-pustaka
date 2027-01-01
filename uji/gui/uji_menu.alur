@@ -1,5 +1,6 @@
 # Uji `gui.windows.menu`.
 impor gui.dasar sebagai d
+impor gui.peristiwa sebagai pr
 impor gui.windows.api sebagai api
 impor gui.windows.jendela sebagai jd
 impor gui.windows.menu sebagai mn
@@ -11,7 +12,7 @@ luar "user32.dll"
 selesai
 
 uji "menu: butir, pintasan, centang, dan pilih"
-    var k = jd.baru()
+    var k = opsi.buka(jd.baru())
     var j = jd.jendela(k, "uji", 0, 0, 400, 300)
     var bar = mn.menu_bar(k, j)
     pastikan(bar != 0 dan mn.menu_bar(k, j) == 0, "satu bar")
@@ -41,8 +42,8 @@ uji "menu: butir, pintasan, centang, dan pilih"
     selama tidak dipilih lakukan
         var p = jd.tunggu(k)
         cocokkan p.jenis_peristiwa
-            kasus d.JenisPeristiwa.MenuDipilih maka
-                dipilih = p.sumber == bantuan
+            kasus pr.JenisPeristiwa.MenuDipilih maka
+                dipilih = bulat(p.sumber) == bantuan
             kasus _ maka
                 lanjut
         selesai

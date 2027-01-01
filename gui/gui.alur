@@ -1,0 +1,380 @@
+# API publik GUI. Gagal OS = `GalatGui`; handle basi atau salah jenis = panik.
+impor dasar sebagai d
+impor peristiwa sebagai pr ambil Objek
+impor windows.jendela sebagai jd
+impor windows.kontrol sebagai kt
+impor windows.menu sebagai mn
+impor windows.dialog sebagai dl
+impor opsi
+impor teks sebagai tk
+
+ekspor galat GalatGui
+    BuatGagal
+    DialogGagal
+selesai
+
+ekspor rekaman Aplikasi
+    keadaan: *d.Keadaan
+selesai
+
+fungsi jadi(h: bulat): pr.Objek!GalatGui
+    jika h == 0 maka
+        kembalikan GalatGui.BuatGagal
+    selesai
+    kembalikan Objek(h)
+selesai
+
+# ---- Aplikasi ----
+
+ekspor fungsi baru(): Aplikasi!GalatGui
+    cocokkan jd.baru()
+        kasus opsi.Opsi.Ada(k) maka
+            kembalikan Aplikasi(keadaan: k)
+        kasus opsi.Opsi.Tidak maka
+            kembalikan GalatGui.BuatGagal
+    selesai
+selesai
+
+# Menghancurkan semua jendela dan membebaskan keadaan.
+ekspor fungsi lepas(a: Aplikasi)
+    jd.lepas(a.keadaan)
+selesai
+
+# Memompa pesan sampai ada peristiwa; tanpa jendela: `Ditutup` bersumber 0.
+ekspor fungsi tunggu(a: Aplikasi): pr.Peristiwa
+    kembalikan jd.tunggu(a.keadaan)
+selesai
+
+# ---- Jendela dan kontrol ----
+
+# Jendela tersembunyi; ukuran dalam satuan logis 96 DPI.
+ekspor fungsi jendela(a: Aplikasi, judul: teks, x: bulat, y: bulat, l: bulat, t: bulat): pr.Objek!GalatGui
+    var h = coba jadi(jd.jendela(a.keadaan, judul, x, y, l, t))
+    kembalikan h
+selesai
+
+fungsi jendela_saja(a: Aplikasi, o: pr.Objek): boolan
+    cocokkan opsi.buka(d.cari(a.keadaan, bulat(o))).jenis_objek
+        kasus d.JenisObjek.Jendela maka
+            kembalikan benar
+        kasus _ maka
+            kembalikan salah
+    selesai
+selesai
+
+# Jendela atau kontrol.
+ekspor fungsi tampilkan(a: Aplikasi, o: pr.Objek)
+    jika jendela_saja(a, o) maka
+        jd.tampilkan(a.keadaan, bulat(o))
+    lainnya
+        kt.tampil(a.keadaan, bulat(o), benar)
+    selesai
+selesai
+
+ekspor fungsi sembunyikan(a: Aplikasi, o: pr.Objek)
+    jika jendela_saja(a, o) maka
+        jd.sembunyikan(a.keadaan, bulat(o))
+    lainnya
+        kt.tampil(a.keadaan, bulat(o), salah)
+    selesai
+selesai
+
+# Jendela atau kontrol; tanpa peristiwa `Ditutup`.
+ekspor fungsi hancurkan(a: Aplikasi, o: pr.Objek)
+    jika jendela_saja(a, o) maka
+        jd.hancurkan(a.keadaan, bulat(o))
+    lainnya
+        kt.hancurkan(a.keadaan, bulat(o))
+    selesai
+selesai
+
+# Apakah pegangan masih hidup.
+ekspor fungsi aktif(a: Aplikasi, o: pr.Objek): boolan
+    kembalikan jd.aktif(a.keadaan, bulat(o))
+selesai
+
+ekspor fungsi lebar_klien(a: Aplikasi, j: pr.Objek): bulat
+    kembalikan jd.lebar_klien(a.keadaan, bulat(j))
+selesai
+
+ekspor fungsi tinggi_klien(a: Aplikasi, j: pr.Objek): bulat
+    kembalikan jd.tinggi_klien(a.keadaan, bulat(j))
+selesai
+
+ekspor fungsi label(
+    a: Aplikasi,
+    j: pr.Objek,
+    isi: teks,
+    x: bulat,
+    y: bulat,
+    l: bulat,
+    t: bulat,
+): pr.Objek!GalatGui
+    var h = coba jadi(kt.label(a.keadaan, bulat(j), isi, x, y, l, t))
+    kembalikan h
+selesai
+
+ekspor fungsi tombol(
+    a: Aplikasi,
+    j: pr.Objek,
+    isi: teks,
+    x: bulat,
+    y: bulat,
+    l: bulat,
+    t: bulat,
+): pr.Objek!GalatGui
+    var h = coba jadi(kt.tombol(a.keadaan, bulat(j), isi, x, y, l, t))
+    kembalikan h
+selesai
+
+ekspor fungsi masukan(
+    a: Aplikasi,
+    j: pr.Objek,
+    isi: teks,
+    x: bulat,
+    y: bulat,
+    l: bulat,
+    t: bulat,
+): pr.Objek!GalatGui
+    var h = coba jadi(kt.masukan(a.keadaan, bulat(j), isi, x, y, l, t))
+    kembalikan h
+selesai
+
+ekspor fungsi area_teks(
+    a: Aplikasi,
+    j: pr.Objek,
+    isi: teks,
+    x: bulat,
+    y: bulat,
+    l: bulat,
+    t: bulat,
+): pr.Objek!GalatGui
+    var h = coba jadi(kt.area_teks(a.keadaan, bulat(j), isi, x, y, l, t))
+    kembalikan h
+selesai
+
+ekspor fungsi kotak_centang(
+    a: Aplikasi,
+    j: pr.Objek,
+    isi: teks,
+    x: bulat,
+    y: bulat,
+    l: bulat,
+    t: bulat,
+): pr.Objek!GalatGui
+    var h = coba jadi(kt.kotak_centang(a.keadaan, bulat(j), isi, x, y, l, t))
+    kembalikan h
+selesai
+
+ekspor fungsi pilihan(
+    a: Aplikasi,
+    j: pr.Objek,
+    isi: teks,
+    x: bulat,
+    y: bulat,
+    l: bulat,
+    t: bulat,
+): pr.Objek!GalatGui
+    var h = coba jadi(kt.pilihan(a.keadaan, bulat(j), isi, x, y, l, t))
+    kembalikan h
+selesai
+
+ekspor fungsi grup(
+    a: Aplikasi,
+    j: pr.Objek,
+    isi: teks,
+    x: bulat,
+    y: bulat,
+    l: bulat,
+    t: bulat,
+): pr.Objek!GalatGui
+    var h = coba jadi(kt.grup(a.keadaan, bulat(j), isi, x, y, l, t))
+    kembalikan h
+selesai
+
+ekspor fungsi daftar(a: Aplikasi, j: pr.Objek, x: bulat, y: bulat, l: bulat, t: bulat): pr.Objek!GalatGui
+    var h = coba jadi(kt.daftar(a.keadaan, bulat(j), x, y, l, t))
+    kembalikan h
+selesai
+
+# `t` mencakup daftar turun.
+ekspor fungsi kombo(a: Aplikasi, j: pr.Objek, x: bulat, y: bulat, l: bulat, t: bulat): pr.Objek!GalatGui
+    var h = coba jadi(kt.kombo(a.keadaan, bulat(j), x, y, l, t))
+    kembalikan h
+selesai
+
+# ---- Nilai ----
+
+ekspor fungsi teks_atur(a: Aplikasi, o: pr.Objek, isi: teks): boolan
+    kembalikan kt.teks_atur(a.keadaan, bulat(o), isi)
+selesai
+
+# Hasil milik pemanggil.
+ekspor fungsi teks_ambil(a: Aplikasi, o: pr.Objek): tk.TeksMilik
+    kembalikan kt.teks_ambil(a.keadaan, bulat(o))
+selesai
+
+fungsi butir_menu_saja(a: Aplikasi, o: pr.Objek): boolan
+    cocokkan opsi.buka(d.cari(a.keadaan, bulat(o))).jenis_objek
+        kasus d.JenisObjek.ButirMenu maka
+            kembalikan benar
+        kasus _ maka
+            kembalikan salah
+    selesai
+selesai
+
+# Kotak centang, pilihan, atau butir menu.
+ekspor fungsi dicentang(a: Aplikasi, o: pr.Objek): boolan
+    jika butir_menu_saja(a, o) maka
+        kembalikan mn.menu_dicentang(a.keadaan, bulat(o))
+    selesai
+    kembalikan kt.dicentang(a.keadaan, bulat(o))
+selesai
+
+ekspor fungsi centang_atur(a: Aplikasi, o: pr.Objek, nilai: boolan)
+    jika butir_menu_saja(a, o) maka
+        mn.menu_centang_atur(a.keadaan, bulat(o), nilai)
+    lainnya
+        kt.centang_atur(a.keadaan, bulat(o), nilai)
+    selesai
+selesai
+
+# ---- Butir daftar dan kombo (nomor mulai 1) ----
+
+ekspor fungsi butir_tambah(a: Aplikasi, o: pr.Objek, isi: teks): boolan
+    kembalikan kt.butir_tambah(a.keadaan, bulat(o), isi)
+selesai
+
+ekspor fungsi butir_kosongkan(a: Aplikasi, o: pr.Objek)
+    kt.butir_kosongkan(a.keadaan, bulat(o))
+selesai
+
+ekspor fungsi butir_jumlah(a: Aplikasi, o: pr.Objek): bulat
+    kembalikan kt.butir_jumlah(a.keadaan, bulat(o))
+selesai
+
+# 0 = tidak ada pilihan.
+ekspor fungsi butir_terpilih(a: Aplikasi, o: pr.Objek): bulat
+    kembalikan kt.butir_terpilih(a.keadaan, bulat(o))
+selesai
+
+ekspor fungsi butir_pilih(a: Aplikasi, o: pr.Objek, nomor: bulat): boolan
+    kembalikan kt.butir_pilih(a.keadaan, bulat(o), nomor)
+selesai
+
+# Hasil milik pemanggil.
+ekspor fungsi butir_teks(a: Aplikasi, o: pr.Objek, nomor: bulat): tk.TeksMilik
+    kembalikan kt.butir_teks(a.keadaan, bulat(o), nomor)
+selesai
+
+# ---- Menu ----
+
+# Satu bar per jendela.
+ekspor fungsi menu_bar(a: Aplikasi, j: pr.Objek): pr.Objek!GalatGui
+    var h = coba jadi(mn.menu_bar(a.keadaan, bulat(j)))
+    kembalikan h
+selesai
+
+ekspor fungsi menu(a: Aplikasi, induk: pr.Objek, isi: teks): pr.Objek!GalatGui
+    var h = coba jadi(mn.menu(a.keadaan, bulat(induk), isi))
+    kembalikan h
+selesai
+
+# `isi` boleh memuat tab lalu pintasan, mis. "&Simpan\tCtrl+S".
+ekspor fungsi butir_menu(a: Aplikasi, m: pr.Objek, isi: teks): pr.Objek!GalatGui
+    var h = coba jadi(mn.butir_menu(a.keadaan, bulat(m), isi))
+    kembalikan h
+selesai
+
+ekspor fungsi menu_pemisah(a: Aplikasi, m: pr.Objek): boolan
+    kembalikan mn.menu_pemisah(a.keadaan, bulat(m))
+selesai
+
+ekspor fungsi izin_atur(a: Aplikasi, butir: pr.Objek, nilai: boolan): boolan
+    kembalikan mn.izin_atur(a.keadaan, bulat(butir), nilai)
+selesai
+
+# ---- Pewaktu dan papan status ----
+
+ekspor fungsi pewaktu(a: Aplikasi, j: pr.Objek, ms: bulat): pr.Objek!GalatGui
+    var h = coba jadi(jd.pewaktu(a.keadaan, bulat(j), ms))
+    kembalikan h
+selesai
+
+ekspor fungsi pewaktu_henti(a: Aplikasi, p: pr.Objek)
+    jd.pewaktu_henti(a.keadaan, bulat(p))
+selesai
+
+# Satu per jendela, 1..16 bagian.
+ekspor fungsi papan_status(a: Aplikasi, j: pr.Objek, bagian: bulat): pr.Objek!GalatGui
+    var h = coba jadi(kt.papan_status(a.keadaan, bulat(j), bagian))
+    kembalikan h
+selesai
+
+ekspor fungsi papan_status_teks(a: Aplikasi, p: pr.Objek, nomor: bulat, isi: teks): boolan
+    kembalikan kt.papan_status_teks(a.keadaan, bulat(p), nomor, isi)
+selesai
+
+ekspor fungsi papan_status_lebar(a: Aplikasi, p: pr.Objek, nomor: bulat, lebar: bulat): boolan
+    kembalikan kt.papan_status_lebar(a.keadaan, bulat(p), nomor, lebar)
+selesai
+
+# ---- Dialog ----
+
+ekspor fungsi pesan_info(a: Aplikasi, j: pr.Objek, judul: teks, isi: teks): boolan
+    kembalikan dl.pesan_info(a.keadaan, bulat(j), judul, isi)
+selesai
+
+ekspor fungsi pesan_galat(a: Aplikasi, j: pr.Objek, judul: teks, isi: teks): boolan
+    kembalikan dl.pesan_galat(a.keadaan, bulat(j), judul, isi)
+selesai
+
+# `benar` = Ya.
+ekspor fungsi pesan_tanya(a: Aplikasi, j: pr.Objek, judul: teks, isi: teks): boolan!GalatGui
+    var r = dl.pesan_tanya(a.keadaan, bulat(j), judul, isi)
+    jika r == 0 maka
+        kembalikan GalatGui.DialogGagal
+    selesai
+    kembalikan r == 6
+selesai
+
+# Dibatalkan = `Tidak`; jalur milik pemanggil.
+fungsi pilihan_jalur(h: dl.HasilDialog): opsi.Opsi<tk.TeksMilik>!GalatGui
+    cocokkan h
+        kasus dl.HasilDialog.Dipilih(isi) maka
+            kembalikan opsi.Opsi.Ada(isi)
+        kasus dl.HasilDialog.Batal maka
+            kembalikan opsi.Opsi.Tidak
+        kasus dl.HasilDialog.Gagal maka
+            kembalikan GalatGui.DialogGagal
+    selesai
+selesai
+
+# `filter`: "Teks|*.txt|Semua|*.*"; `awal`: folder awal. Keduanya boleh kosong.
+ekspor fungsi berkas_buka(
+    a: Aplikasi,
+    j: pr.Objek,
+    judul: teks,
+    filter: teks,
+    awal: teks,
+): opsi.Opsi<tk.TeksMilik>!GalatGui
+    var h = coba pilihan_jalur(dl.berkas_buka(a.keadaan, bulat(j), judul, filter, awal))
+    kembalikan h
+selesai
+
+ekspor fungsi berkas_simpan(
+    a: Aplikasi,
+    j: pr.Objek,
+    judul: teks,
+    filter: teks,
+    awal: teks,
+    nama: teks,
+): opsi.Opsi<tk.TeksMilik>!GalatGui
+    var h = coba pilihan_jalur(dl.berkas_simpan(a.keadaan, bulat(j), judul, filter, awal, nama))
+    kembalikan h
+selesai
+
+ekspor fungsi folder_pilih(a: Aplikasi, j: pr.Objek, judul: teks): opsi.Opsi<tk.TeksMilik>!GalatGui
+    var h = coba pilihan_jalur(dl.folder_pilih(a.keadaan, bulat(j), judul))
+    kembalikan h
+selesai

@@ -32,6 +32,10 @@ luar "user32.dll"
     fungsi SendMessageW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat
     fungsi GetWindow(h: bulat, cmd: taktanda32): bulat
     fungsi GetWindowLongW(h: bulat, indeks: bulat32): bulat32
+    fungsi SetWindowLongW(h: bulat, indeks: bulat32, nilai: bulat32): bulat32
+    fungsi ShowWindow(h: bulat, cmd: bulat32): bulat32
+    fungsi DestroyWindow(h: bulat): bulat32
+    fungsi GetDlgCtrlID(h: bulat): bulat32
     fungsi SetWindowTextW(h: bulat, isi: *byte): bulat32
     fungsi GetWindowTextLengthW(h: bulat): bulat32
     fungsi GetWindowTextW(h: bulat, penyangga: *byte, maks: bulat32): bulat32
@@ -371,6 +375,46 @@ fungsi kosongkan_grup(h: bulat)
             selesai
         selesai
     selesai
+selesai
+
+# ---- Tampil dan hancur ----
+
+# Kontrol saja: bukan jendela, menu, pewaktu, atau papan status.
+fungsi slot_kontrol(k: *d.Keadaan, h: bulat): d.Slot
+    var s = opsi.buka(d.cari(k, h))
+    pastikan(s.induk != 0 dan kelompok(s.jenis_objek) != 0, "gui: handle bukan kontrol")
+    kembalikan s
+selesai
+
+ekspor fungsi tampil(k: *d.Keadaan, h: bulat, terlihat: boolan)
+    var s = slot_kontrol(k, h)
+    # SW_HIDE = 0, SW_SHOW = 5.
+    var cmd = 0
+    jika terlihat maka
+        cmd = 5
+    selesai
+    tidak_aman
+        ShowWindow(s.natif, bulat32(cmd))
+    selesai
+selesai
+
+ekspor fungsi hancurkan(k: *d.Keadaan, h: bulat)
+    var s = slot_kontrol(k, h)
+    var r = api.rekaman_jendela(d.natif_jendela(k, s.induk))
+    tidak_aman
+        jika r.id_bawaan == bulat(GetDlgCtrlID(s.natif)) maka
+            r.id_bawaan = 0
+        selesai
+        # Awal grup (WS_GROUP) diwariskan ke kontrol berikutnya (GW_HWNDNEXT = 2).
+        var berikut = GetWindow(s.natif, 2)
+        jika gaya(s.natif) bit_dan 131072 != 0 dan berikut != 0 maka
+            SetWindowLongW(berikut, -16, bulat32(gaya(berikut) bit_atau 131072))
+        selesai
+        bebaskan(api.rekaman_kontrol(s.natif), 1)
+        api.lepas_rekaman(s.natif)
+        DestroyWindow(s.natif)
+    selesai
+    d.hapus(k, h)
 selesai
 
 # ---- Butir ----

@@ -3,7 +3,7 @@ name: gui
 on:
   push:
     branches: [main]
-    paths: &jalur ['gui/**', 'uji/**', '.github/workflows/gui.yml']
+    paths: &jalur ['gui/**', 'uji/**', 'contoh/**', '.github/workflows/gui.yml']
   pull_request:
     paths: *jalur
   workflow_dispatch:
@@ -37,4 +37,9 @@ jobs:
         run: |
           for u in uji/gui/uji_*.alur; do
             alur/bangun/alur.exe uji "$u" --pustaka-standar alur/pustaka
+          done
+      - name: bangun contoh
+        run: |
+          for c in contoh/gui/*.alur; do
+            alur/bangun/alur.exe bangun "$c" --pustaka-standar alur/pustaka -o "$RUNNER_TEMP/contoh.exe"
           done
