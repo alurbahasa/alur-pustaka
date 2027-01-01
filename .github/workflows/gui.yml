@@ -25,3 +25,30 @@ jobs:
         run: .\skrip\siapkan.ps1 -Kerja "$env:RUNNER_TEMP\kerja"
       - name: uji paket gui dan bangun contoh
         run: .\skrip\uji.ps1 -Kerja "$env:RUNNER_TEMP\kerja"
+
+  tolok:
+    # Hanya PR dari repo sendiri: job ini menulis ke cabang PR.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
+      - name: bangun alur dari main
+        run: .\skrip\siapkan.ps1 -Kerja "$env:RUNNER_TEMP\kerja"
+      - name: tolok ukur
+        run: .\skrip\tolok.ps1 -Kerja "$env:RUNNER_TEMP\kerja" -Dasar origin/main -Tulis
+      - name: commit acuan
+        run: |
+          git add uji/tolok/acuan.tsv
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git -c user.name='umam15' -c user.email=alurbahasa@gmail.com commit -q -m "test(tolok): perbarui acuan dari CI"
+            git push -q
+            exit $LASTEXITCODE
+          }
