@@ -201,7 +201,7 @@ fungsi bebaskan_slot(k: *Keadaan, i: bulat)
     df.pasang(k.slot, i, s)
 selesai
 
-# `Detak` dan `UkuranBerubah` tidak ditumpuk per sumber.
+# `Detak`, `UkuranBerubah`, dan `Ditutup` tidak ditumpuk per sumber.
 ekspor fungsi antre(k: *Keadaan, p: pr.Peristiwa)
     var kode = kode_gabung(p.jenis_peristiwa)
     jika kode != 0 maka
@@ -222,6 +222,8 @@ fungsi kode_gabung(j: pr.JenisPeristiwa): bulat
             kembalikan 1
         kasus pr.JenisPeristiwa.UkuranBerubah maka
             kembalikan 2
+        kasus pr.JenisPeristiwa.Ditutup maka
+            kembalikan 3
         kasus _ maka
             kembalikan 0
     selesai

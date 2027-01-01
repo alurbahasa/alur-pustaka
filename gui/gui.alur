@@ -69,6 +69,11 @@ ekspor fungsi sembunyikan(a: Aplikasi, o: pr.Objek)
     selesai
 selesai
 
+# Bila `tahan`, tombol tutup hanya mengirim `Ditutup`; tutup dengan `hancurkan`.
+ekspor fungsi tahan_penutupan(a: Aplikasi, j: pr.Objek, tahan: boolan)
+    jd.tahan_penutupan(a.keadaan, bulat(j), tahan)
+selesai
+
 # Jendela atau kontrol; tanpa peristiwa `Ditutup`.
 ekspor fungsi hancurkan(a: Aplikasi, o: pr.Objek)
     jika d.bergolongan(a.keadaan, bulat(o), d.gol_jendela) maka

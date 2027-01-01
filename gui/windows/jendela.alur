@@ -172,6 +172,7 @@ ekspor fungsi jendela(k: *d.Keadaan, judul: teks, x: bulat, y: bulat, l: bulat, 
         r.font = font_pesan(dpi)
         r.lebar = l
         r.tinggi = t
+        r.tahan_tutup = salah
         api.pasang_rekaman(h, penunjuk_ke<byte>(r))
         # Monitor tempat jendela muncul bisa ber-DPI lain daripada sistem.
         var dpi_jendela = bulat(GetDpiForWindow(h))
@@ -192,6 +193,15 @@ selesai
 
 ekspor fungsi sembunyikan(k: *d.Keadaan, j: bulat)
     api.tampil(d.natif_jendela(k, j), salah)
+selesai
+
+# Bila `tahan`, `WM_CLOSE` hanya mengantre `Ditutup`.
+ekspor fungsi tahan_penutupan(k: *d.Keadaan, j: bulat, tahan: boolan)
+    var h = d.natif_jendela(k, j)
+    tidak_aman
+        var r = api.rekaman_jendela(h)
+        r.tahan_tutup = tahan
+    selesai
 selesai
 
 # Tanpa peristiwa `Ditutup`.
@@ -486,7 +496,9 @@ luar fungsi prosedur(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
             # WM_CLOSE = 16.
         lainnya jika pesan == 16 maka
             antre(k, pr.JenisPeristiwa.Ditutup, r.pegangan)
-            api.hancurkan_native(h)
+            jika tidak r.tahan_tutup maka
+                api.hancurkan_native(h)
+            selesai
             kembalikan 0
             # WM_DESTROY = 2.
         lainnya jika pesan == 2 maka

@@ -45,6 +45,26 @@ uji "jendela: ukuran klien, pewaktu, dan penutupan"
     jd.lepas(k)
 selesai
 
+uji "jendela: penutupan dapat ditahan"
+    var k = opsi.buka(jd.baru())
+    var j = jd.jendela(k, "uji", 10, 10, 320, 240)
+    jd.tahan_penutupan(k, j, benar)
+    var h = opsi.buka(d.cari(k, j)).natif
+    tidak_aman
+        # WM_CLOSE = 16.
+        PostMessageW(h, 16, 0, 0)
+    selesai
+    pastikan(tunggu_jenis(k, salah).sumber == Objek(j), "ditutup")
+    pastikan(d.aktif(k, j), "tetap hidup")
+    jd.tahan_penutupan(k, j, salah)
+    tidak_aman
+        PostMessageW(h, 16, 0, 0)
+    selesai
+    pastikan(tunggu_jenis(k, salah).sumber == Objek(j), "ditutup lagi")
+    pastikan(tidak d.aktif(k, j), "hancur")
+    jd.lepas(k)
+selesai
+
 uji "jendela: lepas menghancurkan semua jendela"
     var k = opsi.buka(jd.baru())
     jd.jendela(k, "a", 0, 0, 200, 100)

@@ -55,6 +55,7 @@ ekspor rekaman RekamanJendela
     id_bawaan: bulat
     akselerator: bulat
     kontrol_dibuat: bulat
+    tahan_tutup: boolan
 selesai
 
 # Rect logis kontrol, ditunjuk `GWLP_USERDATA`; dilepas jendela induk.
