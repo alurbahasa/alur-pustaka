@@ -159,6 +159,7 @@ fungsi buat(
         q.y = y
         q.lebar = l
         q.tinggi = t
+        q.tetap_font = salah
         api.pasang_rekaman(h, penunjuk_ke<byte>(q))
         api.pasang_font(h, r.font)
         jika area maka
@@ -321,6 +322,144 @@ ekspor fungsi hancurkan(k: *d.Keadaan, h: bulat)
         api.hancurkan_native(s.natif)
     selesai
     d.hapus(k, h)
+selesai
+
+# ---- Tata, judul, font ----
+
+# Posisi dan ukuran logis kontrol.
+ekspor fungsi tata(k: *d.Keadaan, h: bulat, x: bulat, y: bulat, l: bulat, t: bulat)
+    var s = slot_kontrol(k, h)
+    var r = api.rekaman_jendela(d.natif_jendela(k, s.induk))
+    tidak_aman
+        var q = api.rekaman_kontrol(s.natif)
+        q.x = x
+        q.y = y
+        q.lebar = l
+        q.tinggi = t
+        var dpi = r.dpi
+        api.posisi(
+            s.natif,
+            api.piksel(x, dpi),
+            api.piksel(y, dpi),
+            api.piksel(l, dpi),
+            api.piksel(t, dpi),
+            20,
+        )
+    selesai
+selesai
+
+ekspor fungsi judul_atur(k: *d.Keadaan, j: bulat, isi: teks): boolan
+    var h = d.natif_jendela(k, j)
+    var w = lb.dari_teks(isi)
+    var ok = salah
+    tidak_aman
+        ok = SetWindowTextW(h, w.data) != 0
+    selesai
+    lb.lepas(w)
+    kembalikan ok
+selesai
+
+# Font lebar tetap untuk area teks; `salah` bila OS gagal.
+ekspor fungsi font_tetap(k: *d.Keadaan, h: bulat): boolan
+    var s = slot(k, h, d.gol_area)
+    var r = api.rekaman_jendela(d.natif_jendela(k, s.induk))
+    tidak_aman
+        jika r.font_tetap == 0 maka
+            r.font_tetap = api.font(r.dpi, benar)
+        selesai
+        jika r.font_tetap == 0 maka
+            kembalikan salah
+        selesai
+        var q = api.rekaman_kontrol(s.natif)
+        q.tetap_font = benar
+        api.pasang_font(s.natif, r.font_tetap)
+    selesai
+    kembalikan benar
+selesai
+
+# ---- Kursor area teks ----
+
+# Memindai isi sampai satuan `batas` atau awal baris `baris` (0 = abaikan); hasil baris logis,
+# awal baris, akhir baris (tanpa CR LF), dan apakah baris ditemukan. Satuan UTF-16.
+rekaman Posisi
+    baris: bulat
+    awal: bulat
+    akhir: bulat
+    ada_baris: boolan
+selesai
+
+fungsi cari_posisi(h: bulat, batas: bulat, baris: bulat): Posisi
+    var n = 0
+    tidak_aman
+        n = bulat(GetWindowTextLengthW(h))
+    selesai
+    var w = lb.penyangga(n + 1)
+    var p = Posisi(baris: 1, awal: 0, akhir: n, ada_baris: salah)
+    tidak_aman
+        n = bulat(GetWindowTextW(h, w.data, bulat32(n + 1)))
+        p.akhir = n
+        var u = irisan(w.data, w.ukuran)
+        var i = 0
+        selama i < n lakukan
+            jika u[2 * i] == byte(10) dan u[2 * i + 1] == byte(0) maka
+                jika p.baris == baris atau (baris == 0 dan i >= batas) maka
+                    p.akhir = i
+                    jika i > p.awal dan u[2 * i - 2] == byte(13) maka
+                        p.akhir = i - 1
+                    selesai
+                    hentikan
+                selesai
+                p.baris = p.baris + 1
+                p.awal = i + 1
+            selesai
+            i = i + 1
+        selesai
+    selesai
+    p.ada_baris = p.baris == baris
+    lb.lepas(w)
+    kembalikan p
+selesai
+
+# Akhir seleksi (posisi kursor), satuan UTF-16.
+fungsi titik_kursor(h: bulat): bulat
+    var p = alokasi<taktanda32>(2)
+    var hasil = 0
+    tidak_aman
+        var b = penunjuk_ke<byte>(p)
+        # EM_GETSEL = 176.
+        api.kirim(h, 176, bulat_dari_penunjuk(b), bulat_dari_penunjuk(penunjuk_geser<byte>(b, 4)))
+        hasil = bulat(irisan(p, 2)[1])
+    selesai
+    bebaskan(p, 2)
+    kembalikan hasil
+selesai
+
+ekspor fungsi kursor_baris(k: *d.Keadaan, h: bulat): bulat
+    var s = slot(k, h, d.gol_area)
+    kembalikan cari_posisi(s.natif, titik_kursor(s.natif), 0).baris
+selesai
+
+ekspor fungsi kursor_kolom(k: *d.Keadaan, h: bulat): bulat
+    var s = slot(k, h, d.gol_area)
+    var c = titik_kursor(s.natif)
+    kembalikan c - cari_posisi(s.natif, c, 0).awal + 1
+selesai
+
+# `salah` bila `baris` atau `kolom` di luar isi; kursor tidak berubah.
+ekspor fungsi kursor_pindah(k: *d.Keadaan, h: bulat, baris: bulat, kolom: bulat): boolan
+    var s = slot(k, h, d.gol_area)
+    jika baris < 1 atau kolom < 1 maka
+        kembalikan salah
+    selesai
+    var p = cari_posisi(s.natif, 0, baris)
+    jika tidak p.ada_baris atau kolom > p.akhir - p.awal + 1 maka
+        kembalikan salah
+    selesai
+    var c = p.awal + kolom - 1
+    # EM_SETSEL = 177, EM_SCROLLCARET = 183.
+    api.kirim(s.natif, 177, c, c)
+    api.kirim(s.natif, 183, 0, 0)
+    kembalikan benar
 selesai
 
 # ---- Butir ----

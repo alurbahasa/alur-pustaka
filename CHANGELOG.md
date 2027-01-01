@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- `tata`, `judul_atur`, `font_tetap`, dan kursor `area_teks`.
 - `tahan_penutupan`: aplikasi dapat menahan penutupan jendela.
 - Kerangka paket `gui`.
 - Modul `gui.dasar`: tabel handle, antrean peristiwa, skala DPI.

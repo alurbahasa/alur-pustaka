@@ -30,6 +30,23 @@ uji "kontrak: teks, area teks, dan handle basi"
     gui.lepas(a)
 selesai
 
+uji "kontrak: tata, judul, font tetap, dan kursor"
+    var a = tegas gui.baru()
+    var j = tegas gui.jendela(a, "uji", 0, 0, 300, 300)
+    var area = tegas gui.area_teks(a, j, "satu\ndua\n", 0, 0, 100, 60)
+    gui.tata(a, area, 5, 5, 200, 100)
+    pastikan(gui.judul_atur(a, j, "berkas.alur"), "judul")
+    pastikan(gui.font_tetap(a, area), "font")
+    pastikan(gui.kursor_pindah(a, area, 2, 4), "akhir baris 2")
+    pastikan(gui.kursor_baris(a, area) == 2 dan gui.kursor_kolom(a, area) == 4, "posisi")
+    pastikan(gui.kursor_pindah(a, area, 3, 1), "baris kosong terakhir")
+    pastikan(gui.kursor_baris(a, area) == 3, "baris 3")
+    pastikan(tidak gui.kursor_pindah(a, area, 4, 1), "baris di luar")
+    pastikan(tidak gui.kursor_pindah(a, area, 1, 6), "kolom di luar")
+    pastikan(gui.kursor_baris(a, area) == 3, "kursor tetap")
+    gui.lepas(a)
+selesai
+
 uji "kontrak: lebih dari 255 handle"
     var a = tegas gui.baru()
     var j = tegas gui.jendela(a, "uji", 0, 0, 100, 100)

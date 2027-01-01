@@ -83,6 +83,33 @@ ekspor fungsi hancurkan(a: Aplikasi, o: pr.Objek)
     selesai
 selesai
 
+# Kontrol saja; satuan logis.
+ekspor fungsi tata(a: Aplikasi, o: pr.Objek, x: bulat, y: bulat, l: bulat, t: bulat)
+    kt.tata(a.keadaan, bulat(o), x, y, l, t)
+selesai
+
+ekspor fungsi judul_atur(a: Aplikasi, j: pr.Objek, isi: teks): boolan
+    kembalikan kt.judul_atur(a.keadaan, bulat(j), isi)
+selesai
+
+# Khusus area teks.
+ekspor fungsi font_tetap(a: Aplikasi, o: pr.Objek): boolan
+    kembalikan kt.font_tetap(a.keadaan, bulat(o))
+selesai
+
+# Baris logis dan kolom (satuan UTF-16) mulai 1; khusus area teks.
+ekspor fungsi kursor_baris(a: Aplikasi, o: pr.Objek): bulat
+    kembalikan kt.kursor_baris(a.keadaan, bulat(o))
+selesai
+
+ekspor fungsi kursor_kolom(a: Aplikasi, o: pr.Objek): bulat
+    kembalikan kt.kursor_kolom(a.keadaan, bulat(o))
+selesai
+
+ekspor fungsi kursor_pindah(a: Aplikasi, o: pr.Objek, baris: bulat, kolom: bulat): boolan
+    kembalikan kt.kursor_pindah(a.keadaan, bulat(o), baris, kolom)
+selesai
+
 # Apakah pegangan masih hidup.
 ekspor fungsi aktif(a: Aplikasi, o: pr.Objek): boolan
     kembalikan d.aktif(a.keadaan, bulat(o))

@@ -33,6 +33,27 @@ luar "user32.dll"
     fungsi ShowWindow(h: bulat, cmd: bulat32): bulat32
     fungsi DestroyWindow(h: bulat): bulat32
     fungsi DestroyAcceleratorTable(tabel: bulat): bulat32
+    fungsi SetWindowPos(
+        h: bulat,
+        sesudah: bulat,
+        x: bulat32,
+        y: bulat32,
+        l: bulat32,
+        t: bulat32,
+        bendera: taktanda32,
+    ): bulat32
+    fungsi SystemParametersInfoForDpi(
+        aksi: taktanda32,
+        param: taktanda32,
+        data: *byte,
+        bendera: taktanda32,
+        dpi: taktanda32,
+    ): bulat32
+selesai
+
+luar "gdi32.dll"
+    fungsi CreateFontIndirectW(lf: *byte): bulat
+    fungsi DeleteObject(o: bulat): bulat32
 selesai
 
 # RECT.
@@ -56,6 +77,7 @@ ekspor rekaman RekamanJendela
     akselerator: bulat
     kontrol_dibuat: bulat
     tahan_tutup: boolan
+    font_tetap: bulat
 selesai
 
 # Rect logis kontrol, ditunjuk `GWLP_USERDATA`; dilepas jendela induk.
@@ -64,6 +86,7 @@ ekspor rekaman RekamanKontrol
     y: bulat
     lebar: bulat
     tinggi: bulat
+    tetap_font: boolan
 selesai
 
 # ---- Jendela native ----
@@ -146,6 +169,55 @@ ekspor fungsi pasang_font(h: bulat, font: bulat)
     jika font != 0 maka
         # WM_SETFONT = 48.
         kirim(h, 48, font, 1)
+    selesai
+selesai
+
+# Urutan Z dan fokus tetap; `bendera` SWP_* (SWP_NOZORDER | SWP_NOACTIVATE = 20).
+ekspor fungsi posisi(h: bulat, x: bulat32, y: bulat32, l: bulat32, t: bulat32, bendera: bulat)
+    tidak_aman
+        SetWindowPos(h, 0, x, y, l, t, taktanda32(bendera))
+    selesai
+selesai
+
+# ---- Font ----
+
+# Font pesan sistem (`lfMessageFont`, offset 408 dari NONCLIENTMETRICSW 504 byte); `tetap`:
+# muka diganti `Consolas` (lebar tetap). 0 bila gagal.
+ekspor fungsi font(dpi: bulat, tetap_lebar: boolan): bulat
+    var m = alokasi<byte>(504)
+    var hasil = 0
+    tidak_aman
+        var ukuran = irisan(penunjuk_ke<bulat32>(m), 1)
+        ukuran[0] = 504
+        # SPI_GETNONCLIENTMETRICS = 41.
+        jika SystemParametersInfoForDpi(41, 504, m, 0, taktanda32(dpi)) != 0 maka
+            var lf = irisan(penunjuk_geser<byte>(m, 408), 92)
+            jika tetap_lebar maka
+                # lfWidth (4..8) = 0; FIXED_PITCH | FF_MODERN = 49; lfFaceName mulai 28.
+                untuk i dalam 4 .. 8 lakukan
+                    lf[i] = byte(0)
+                selesai
+                lf[27] = byte(49)
+                untuk i dalam 28 .. 92 lakukan
+                    lf[i] = byte(0)
+                selesai
+                var nama = "Consolas"
+                untuk i dalam 0 .. panjang(nama) lakukan
+                    lf[28 + 2 * i] = nama[i]
+                selesai
+            selesai
+            hasil = CreateFontIndirectW(penunjuk_geser<byte>(m, 408))
+        selesai
+    selesai
+    bebaskan(m, 504)
+    kembalikan hasil
+selesai
+
+ekspor fungsi hapus_font(f: bulat)
+    jika f != 0 maka
+        tidak_aman
+            DeleteObject(f)
+        selesai
     selesai
 selesai
 

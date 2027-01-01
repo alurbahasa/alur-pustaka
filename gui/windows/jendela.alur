@@ -56,33 +56,15 @@ luar "user32.dll"
     fungsi GetNextDlgTabItem(dlg: bulat, ctl: bulat, mundur: bulat32): bulat
     fungsi GetDpiForSystem(): taktanda32
     fungsi GetDpiForWindow(h: bulat): taktanda32
-    fungsi SystemParametersInfoForDpi(
-        aksi: taktanda32,
-        param: taktanda32,
-        data: *byte,
-        bendera: taktanda32,
-        dpi: taktanda32,
-    ): bulat32
     fungsi GetSysColor(i: bulat32): taktanda32
     fungsi GetSysColorBrush(i: bulat32): bulat
     fungsi IsWindowEnabled(h: bulat): bulat32
     fungsi GetClientRect(h: bulat, r: *api.Kotak): bulat32
-    fungsi SetWindowPos(
-        h: bulat,
-        sesudah: bulat,
-        x: bulat32,
-        y: bulat32,
-        l: bulat32,
-        t: bulat32,
-        bendera: taktanda32,
-    ): bulat32
     fungsi SetTimer(h: bulat, id: bulat, ms: taktanda32, proc: bulat): bulat
     fungsi KillTimer(h: bulat, id: bulat): bulat32
 selesai
 
 luar "gdi32.dll"
-    fungsi CreateFontIndirectW(lf: *byte): bulat
-    fungsi DeleteObject(o: bulat): bulat32
     fungsi SetBkColor(dc: bulat, c: taktanda32): taktanda32
     fungsi SetTextColor(dc: bulat, c: taktanda32): taktanda32
 selesai
@@ -169,7 +151,8 @@ ekspor fungsi jendela(k: *d.Keadaan, judul: teks, x: bulat, y: bulat, l: bulat, 
         r.keadaan = penunjuk_ke<byte>(k)
         r.pegangan = pegangan
         r.dpi = dpi
-        r.font = font_pesan(dpi)
+        r.font = api.font(dpi, salah)
+        r.font_tetap = 0
         r.lebar = l
         r.tinggi = t
         r.tahan_tutup = salah
@@ -266,22 +249,6 @@ selesai
 
 # ---- DPI ----
 
-# Font pesan sistem (`lfMessageFont`, offset 408 dari NONCLIENTMETRICSW 504 byte); 0 bila gagal.
-fungsi font_pesan(dpi: bulat): bulat
-    var m = alokasi<byte>(504)
-    var font = 0
-    tidak_aman
-        var ukuran = irisan(penunjuk_ke<bulat32>(m), 1)
-        ukuran[0] = 504
-        # SPI_GETNONCLIENTMETRICS = 41.
-        jika SystemParametersInfoForDpi(41, 504, m, 0, taktanda32(dpi)) != 0 maka
-            font = CreateFontIndirectW(penunjuk_geser<byte>(m, 408))
-        selesai
-    selesai
-    bebaskan(m, 504)
-    kembalikan font
-selesai
-
 # Lebar logis tiap bagian papan status dipulihkan dari tepi lama, lalu diskalakan.
 fungsi papan_dpi(papan: bulat, lama: bulat, baru_dpi: bulat)
     tidak_aman
@@ -316,14 +283,18 @@ fungsi terapkan_dpi(h: bulat, dpi: bulat, saran: bulat)
         var dpi_lama = r.dpi
         var font_lama = r.font
         r.dpi = dpi
-        r.font = font_pesan(dpi)
+        r.font = api.font(dpi, salah)
+        var tetap_lama = r.font_tetap
+        jika tetap_lama != 0 maka
+            r.font_tetap = api.font(dpi, benar)
+        selesai
         # SWP_NOMOVE = 2, SWP_NOZORDER = 4, SWP_NOACTIVATE = 16.
         jika saran != 0 maka
             var s = irisan(penunjuk_ke<api.Kotak>(penunjuk_dari_bulat(saran)), 1)[0]
-            SetWindowPos(h, 0, s.kiri, s.atas, s.kanan - s.kiri, s.bawah - s.atas, 20)
+            api.posisi(h, s.kiri, s.atas, s.kanan - s.kiri, s.bawah - s.atas, 20)
         lainnya
             jika r.lebar > 0 dan r.tinggi > 0 maka
-                SetWindowPos(h, 0, 0, 0, api.piksel(r.lebar, dpi), api.piksel(r.tinggi, dpi), 22)
+                api.posisi(h, 0, 0, api.piksel(r.lebar, dpi), api.piksel(r.tinggi, dpi), 22)
             selesai
         selesai
         var c = api.tetangga(h, api.anak)
@@ -332,9 +303,8 @@ fungsi terapkan_dpi(h: bulat, dpi: bulat, saran: bulat)
                 papan_dpi(c, dpi_lama, dpi)
             lainnya jika api.berekaman(c) maka
                 var q = api.rekaman_kontrol(c)
-                SetWindowPos(
+                api.posisi(
                     c,
-                    0,
                     api.piksel(q.x, dpi),
                     api.piksel(q.y, dpi),
                     api.piksel(q.lebar, dpi),
@@ -342,12 +312,15 @@ fungsi terapkan_dpi(h: bulat, dpi: bulat, saran: bulat)
                     20,
                 )
             selesai
-            api.pasang_font(c, r.font)
+            var f = r.font
+            jika c != r.papan dan api.berekaman(c) dan api.rekaman_kontrol(c).tetap_font maka
+                f = r.font_tetap
+            selesai
+            api.pasang_font(c, f)
             c = api.tetangga(c, api.berikut)
         selesai
-        jika font_lama != 0 maka
-            DeleteObject(font_lama)
-        selesai
+        api.hapus_font(font_lama)
+        api.hapus_font(tetap_lama)
     selesai
 selesai
 
@@ -437,9 +410,8 @@ fungsi bersihkan(h: bulat)
             c = api.tetangga(c, api.berikut)
         selesai
         d.hapus(k, r.pegangan)
-        jika r.font != 0 maka
-            DeleteObject(r.font)
-        selesai
+        api.hapus_font(r.font)
+        api.hapus_font(r.font_tetap)
         jika r.akselerator != 0 maka
             api.hancurkan_akselerator(r.akselerator)
         selesai

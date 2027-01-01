@@ -14,3 +14,9 @@ Manifes memuat Common Controls v6 dan kesadaran DPI `PerMonitorV2`. Contoh: [apl
 ## Menahan penutupan
 
 Setelah `gui.tahan_penutupan(a, j, benar)`, tombol tutup hanya mengirim `Ditutup` bersumber `j`. Tutup jendela dengan `gui.hancurkan(a, j)`.
+
+## Tata, judul, font, kursor
+
+- `gui.tata(a, o, x, y, l, t)` mengatur posisi kontrol; panggil saat `UkuranBerubah`.
+- `gui.judul_atur(a, j, isi)` mengganti judul jendela.
+- Khusus `area_teks`: `gui.font_tetap`, `gui.kursor_baris`, `gui.kursor_kolom`, `gui.kursor_pindah(a, o, baris, kolom)`. Baris dihitung menurut LF; kolom dalam satuan UTF-16.
