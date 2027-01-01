@@ -54,6 +54,14 @@ uji "editor: isi, kursor, warna"
         var dc = GetDC(h)
         pastikan(GetPixel(dc, 1, 1) == GetSysColor(15), "margin nomor")
         ReleaseDC(h, dc)
+        # Urungkan (EM_UNDO = 199) membatalkan ketikan, bukan warna; WM_CHAR = 258, `x`.
+        pastikan(gui.kursor_pindah(a, e, 1, 1), "awal")
+        SendMessageW(h, 258, 120, 0)
+        pastikan(gui.warnai(a, e, 2, 1, 3, 255), "warna sesudah ketik")
+        SendMessageW(h, 199, 0, 0)
+        var pulih = gui.teks_ambil(a, e)
+        pastikan(tk.lihat(pulih) == "satu\ndua tiga\n", "urungkan melewati warna")
+        tk.lepas(pulih)
         # WM_CHAR = 258, `a`; WM_CLOSE = 16.
         SendMessageW(h, 258, 97, 0)
         PostMessageW(FindWindowW(kj.data, nj.data), 16, 0, 0)

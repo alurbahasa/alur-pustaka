@@ -186,6 +186,69 @@ ekspor fungsi kursor_pindah(k: *d.Keadaan, h: bulat, baris: bulat, kolom: bulat)
     kembalikan benar
 selesai
 
+# ---- Riwayat urungkan ----
+
+# ITextDocument::Undo: tomSuspend menahan riwayat, tomResume melanjutkan.
+tetap tahan_urungkan = -9999995
+tetap lanjut_urungkan = -9999994
+
+# Metode ke-`i` dari tabel virtual objek COM.
+fungsi metode(objek: bulat, i: bulat): *byte
+    tidak_aman
+        var tabel = irisan(penunjuk_ke<bulat>(penunjuk_dari_bulat(objek)), 1)[0]
+        var isi = irisan(penunjuk_ke<bulat>(penunjuk_dari_bulat(tabel)), i + 1)
+        kembalikan penunjuk_dari_bulat(isi[i])
+    selesai
+selesai
+
+# IUnknown::Release = metode 2.
+fungsi com_lepas(objek: bulat)
+    tidak_aman
+        var f = fungsi_dari_penunjuk<luar fungsi(bulat): bulat32>(metode(objek, 2))
+        f(objek)
+    selesai
+selesai
+
+# `ITextDocument` milik RichEdit; 0 bila gagal. Pemanggil wajib `com_lepas`.
+fungsi dokumen(h: bulat): bulat
+    # [0] IRichEditOle, [1] dan [2] IID, [3] hasil.
+    var p = alokasi<bulat>(4)
+    var hasil = 0
+    tidak_aman
+        var u = irisan(p, 4)
+        var b = penunjuk_ke<byte>(p)
+        u[0] = 0
+        u[3] = 0
+        # EM_GETOLEINTERFACE = 1084.
+        api.kirim(h, 1084, 0, bulat_dari_penunjuk(b))
+        jika u[0] != 0 maka
+            # IID_ITextDocument {8CC497C0-A1DF-11CE-8098-00AA0047BE5D}.
+            u[1] = 1283140925358643136
+            u[2] = 6754914559280060544
+            # IUnknown::QueryInterface = metode 0.
+            var tanya = fungsi_dari_penunjuk<luar fungsi(bulat, bulat, bulat): bulat32>(
+                metode(u[0], 0),
+            )
+            var iid = bulat_dari_penunjuk(penunjuk_geser<byte>(b, 8))
+            var keluar = bulat_dari_penunjuk(penunjuk_geser<byte>(b, 24))
+            jika tanya(u[0], iid, keluar) == 0 maka
+                hasil = u[3]
+            selesai
+            com_lepas(u[0])
+        selesai
+    selesai
+    bebaskan(p, 4)
+    kembalikan hasil
+selesai
+
+# ITextDocument::Undo = metode 22.
+fungsi riwayat(dok: bulat, perintah: bulat): boolan
+    tidak_aman
+        var f = fungsi_dari_penunjuk<luar fungsi(bulat, bulat32, bulat): bulat32>(metode(dok, 22))
+        kembalikan f(dok, bulat32(perintah), 0) >= 0
+    selesai
+selesai
+
 # ---- Warna ----
 
 # Mewarnai `n` satuan dalam satu baris; `warna` = 0xRRGGBB. Seleksi dan gulir tetap.
@@ -200,6 +263,10 @@ ekspor fungsi warnai(
     var t = natif(k, h)
     var awal = titik(t, baris, kolom)
     jika awal < 0 atau n < 1 atau titik(t, baris, kolom + n) < 0 atau warna < 0 atau warna > 16777215 maka
+        kembalikan salah
+    selesai
+    var dok = dokumen(t)
+    jika dok == 0 maka
         kembalikan salah
     selesai
     var s0 = seleksi(t, salah)
@@ -226,7 +293,10 @@ ekspor fungsi warnai(
         var biru = (warna bit_dan 255) geser_kiri 16
         u[5] = taktanda32(merah bit_atau hijau bit_atau biru)
         # EM_SETCHARFORMAT = 1092, SCF_SELECTION = 1.
-        ok = api.kirim(t, 1092, 1, bulat_dari_penunjuk(penunjuk_ke<byte>(f))) != 0
+        jika riwayat(dok, tahan_urungkan) maka
+            ok = api.kirim(t, 1092, 1, bulat_dari_penunjuk(penunjuk_ke<byte>(f))) != 0
+            riwayat(dok, lanjut_urungkan)
+        selesai
         api.kirim(t, 177, s0, s1)
         api.kirim(t, 1246, 0, pg)
         api.kirim(t, 11, 1, 0)
@@ -235,6 +305,7 @@ ekspor fungsi warnai(
     selesai
     bebaskan(f, 23)
     bebaskan(gulir, 2)
+    com_lepas(dok)
     kembalikan ok
 selesai
 
