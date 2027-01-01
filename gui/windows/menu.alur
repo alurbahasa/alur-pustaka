@@ -34,15 +34,6 @@ fungsi slot_butir(k: *d.Keadaan, h: bulat): d.Slot
     kembalikan d.wajib(k, h, d.gol_butir_menu)
 selesai
 
-# Objek native jendela pemilik menu.
-fungsi pemilik(k: *d.Keadaan, s: d.Slot): bulat
-    var t = s
-    selama t.induk != 0 lakukan
-        t = opsi.buka(d.cari(k, t.induk))
-    selesai
-    kembalikan t.natif
-selesai
-
 fungsi gambar(h: bulat)
     tidak_aman
         DrawMenuBar(h)
@@ -87,7 +78,7 @@ ekspor fungsi menu(k: *d.Keadaan, induk: bulat, isi: teks): bulat
     jika m == 0 maka
         kembalikan 0
     selesai
-    gambar(pemilik(k, s))
+    gambar(d.natif_akar(k, s))
     kembalikan d.daftarkan(k, m, induk, d.JenisObjek.Menu)
 selesai
 
@@ -109,7 +100,7 @@ ekspor fungsi butir_menu(k: *d.Keadaan, m: bulat, isi: teks): bulat
         kembalikan 0
     selesai
     d.pasang_natif(k, butir, id)
-    var h = pemilik(k, s)
+    var h = d.natif_akar(k, s)
     var pk = pintasan(isi)
     jika pk != 0 maka
         # Bila gagal, butir tetap bekerja lewat menu.
@@ -127,7 +118,7 @@ ekspor fungsi menu_pemisah(k: *d.Keadaan, m: bulat): boolan
         # MF_SEPARATOR = 2048.
         ok = AppendMenuW(s.natif, 2048, 0, penunjuk_dari_bulat(nihil)) != 0
     selesai
-    gambar(pemilik(k, s))
+    gambar(d.natif_akar(k, s))
     kembalikan ok
 selesai
 
@@ -144,8 +135,17 @@ ekspor fungsi izin_atur(k: *d.Keadaan, butir: bulat, nilai: boolan): boolan
     tidak_aman
         ok = EnableMenuItem(induk.natif, taktanda32(s.natif), taktanda32(bendera)) != -1
     selesai
-    gambar(pemilik(k, s))
+    gambar(d.natif_akar(k, s))
     kembalikan ok
+selesai
+
+ekspor fungsi diizinkan(k: *d.Keadaan, butir: bulat): boolan
+    var s = slot_butir(k, butir)
+    var induk = slot_menu(k, s.induk)
+    tidak_aman
+        # MF_GRAYED = 1.
+        kembalikan GetMenuState(induk.natif, taktanda32(s.natif), 0) bit_dan 1 == 0
+    selesai
 selesai
 
 ekspor fungsi menu_centang_atur(k: *d.Keadaan, butir: bulat, nilai: boolan): boolan

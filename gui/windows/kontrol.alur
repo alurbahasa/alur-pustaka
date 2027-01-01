@@ -13,10 +13,6 @@ luar "user32.dll"
     fungsi GetWindowTextW(h: bulat, penyangga: *byte, maks: bulat32): bulat32
 selesai
 
-luar "comctl32.dll"
-    fungsi InitCommonControlsEx(icc: *taktanda32): bulat32
-selesai
-
 # ---- Pembuatan ----
 
 fungsi gaya(h: bulat): bulat
@@ -552,17 +548,7 @@ ekspor fungsi papan_status(k: *d.Keadaan, j: bulat, bagian: bulat): bulat
     jika lama != 0 atau bagian < 1 atau bagian > 16 maka
         kembalikan 0
     selesai
-    var icc = alokasi<taktanda32>(2)
-    var siap = salah
-    tidak_aman
-        var u = irisan(icc, 2)
-        # ICC_BAR_CLASSES = 4.
-        u[0] = 8
-        u[1] = 4
-        siap = InitCommonControlsEx(icc) != 0
-    selesai
-    bebaskan(icc, 2)
-    jika tidak siap maka
+    jika tidak api.siapkan_bar() maka
         kembalikan 0
     selesai
     var wk = lb.dari_teks("msctls_statusbar32")

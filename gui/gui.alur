@@ -1,6 +1,7 @@
 # API publik GUI. Gagal OS = `GalatGui`; handle basi atau salah jenis = panik.
 impor dasar sebagai d
 impor peristiwa sebagai pr ambil Objek
+impor windows.bilah sebagai bl
 impor windows.jendela sebagai jd
 impor windows.kontrol sebagai kt
 impor windows.menu sebagai mn
@@ -292,7 +293,26 @@ ekspor fungsi menu_pemisah(a: Aplikasi, m: pr.Objek): boolan
 selesai
 
 ekspor fungsi izin_atur(a: Aplikasi, butir: pr.Objek, nilai: boolan): boolan
-    kembalikan mn.izin_atur(a.keadaan, bulat(butir), nilai)
+    var ok = mn.izin_atur(a.keadaan, bulat(butir), nilai)
+    bl.izin(a.keadaan, bulat(butir), nilai)
+    kembalikan ok
+selesai
+
+# ---- Bilah alat ----
+
+# Satu per jendela, di atas area klien.
+ekspor fungsi bilah(a: Aplikasi, j: pr.Objek): pr.Objek!GalatGui
+    kembalikan jadi(bl.bilah(a.keadaan, bulat(j)))
+selesai
+
+# Klik mengirim `MenuDipilih` bersumber `butir`.
+ekspor fungsi bilah_tombol(a: Aplikasi, b: pr.Objek, butir: pr.Objek, isi: teks): boolan
+    var izin_awal = mn.diizinkan(a.keadaan, bulat(butir))
+    kembalikan bl.bilah_tombol(a.keadaan, bulat(b), bulat(butir), isi, izin_awal)
+selesai
+
+ekspor fungsi bilah_tinggi(a: Aplikasi, b: pr.Objek): bulat
+    kembalikan bl.bilah_tinggi(a.keadaan, bulat(b))
 selesai
 
 # ---- Pewaktu dan papan status ----

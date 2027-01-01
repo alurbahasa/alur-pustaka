@@ -1,0 +1,103 @@
+# Bilah alat: tombol berteks yang terikat butir menu. Gagal OS: 0 atau `salah`.
+impor dasar sebagai d
+impor windows.api sebagai api
+impor windows.lebar sebagai lb
+
+luar "user32.dll"
+    fungsi GetWindowRect(h: bulat, r: *api.Kotak): bulat32
+selesai
+
+# Satu per jendela; 0 bila sudah ada atau gagal.
+ekspor fungsi bilah(k: *d.Keadaan, j: bulat): bulat
+    var induk = d.natif_jendela(k, j)
+    var r = api.rekaman_jendela(induk)
+    var lama = 0
+    tidak_aman
+        lama = r.bilah
+    selesai
+    jika lama != 0 atau tidak api.siapkan_bar() maka
+        kembalikan 0
+    selesai
+    var wk = lb.dari_teks("ToolbarWindow32")
+    var wi = lb.dari_teks("")
+    # WS_CHILD | WS_VISIBLE = 1342177280; TBSTYLE_FLAT = 2048; TBSTYLE_LIST = 4096.
+    var h = api.buat_native(0, wk.data, wi.data, 1342183424, 0, 0, 0, 0, induk, 0)
+    lb.lepas(wi)
+    lb.lepas(wk)
+    jika h == 0 maka
+        kembalikan 0
+    selesai
+    # TB_BUTTONSTRUCTSIZE = 1054 (TBBUTTON 32 byte); TB_SETBITMAPSIZE = 1056.
+    api.kirim(h, 1054, 32, 0)
+    api.kirim(h, 1056, 0, 0)
+    tidak_aman
+        r.bilah = h
+        api.pasang_font(h, r.font)
+    selesai
+    api.tata_bilah(h)
+    kembalikan d.daftarkan(k, h, j, d.JenisObjek.BilahAlat)
+selesai
+
+# `butir` wajib butir menu jendela yang sama.
+ekspor fungsi bilah_tombol(k: *d.Keadaan, b: bulat, butir: bulat, isi: teks, izin_awal: boolan): boolan
+    var s = d.wajib(k, b, d.gol_bilah)
+    var m = d.wajib(k, butir, d.gol_butir_menu)
+    pastikan(d.natif_akar(k, m) == d.natif_akar(k, s), "gui: butir menu jendela lain")
+    var w = lb.dari_teks(isi)
+    var p = alokasi<byte>(32)
+    var ok = salah
+    tidak_aman
+        var isian = irisan(p, 32)
+        untuk i dalam 0 .. 32 lakukan
+            isian[i] = byte(0)
+        selesai
+        var angka = irisan(penunjuk_ke<bulat32>(p), 2)
+        # I_IMAGENONE = -2.
+        angka[0] = -2
+        angka[1] = bulat32(m.natif)
+        # TBSTATE_ENABLED = 4; BTNS_AUTOSIZE = 16.
+        jika izin_awal maka
+            isian[8] = byte(4)
+        selesai
+        isian[9] = byte(16)
+        var nama = irisan(penunjuk_ke<bulat>(penunjuk_geser<byte>(p, 24)), 1)
+        nama[0] = bulat_dari_penunjuk(w.data)
+        # TB_ADDBUTTONSW = 1092.
+        ok = api.kirim(s.natif, 1092, 1, bulat_dari_penunjuk(p)) != 0
+    selesai
+    bebaskan(p, 32)
+    lb.lepas(w)
+    api.tata_bilah(s.natif)
+    kembalikan ok
+selesai
+
+# Menyamakan tombol yang terikat `butir`, bila jendelanya berbilah alat.
+ekspor fungsi izin(k: *d.Keadaan, butir: bulat, nilai: boolan)
+    var m = d.wajib(k, butir, d.gol_butir_menu)
+    var r = api.rekaman_jendela(d.natif_akar(k, m))
+    var h = 0
+    tidak_aman
+        h = r.bilah
+    selesai
+    jika h != 0 maka
+        var v = 0
+        jika nilai maka
+            v = 1
+        selesai
+        # TB_ENABLEBUTTON = 1025.
+        api.kirim(h, 1025, m.natif, v)
+    selesai
+selesai
+
+# Tinggi logis bilah, untuk menata kontrol di bawahnya.
+ekspor fungsi bilah_tinggi(k: *d.Keadaan, b: bulat): bulat
+    var s = d.wajib(k, b, d.gol_bilah)
+    var r = api.rekaman_jendela(d.natif_akar(k, s))
+    var kotak = api.Kotak(kiri: 0, atas: 0, kanan: 0, bawah: 0)
+    tidak_aman
+        jika GetWindowRect(s.natif, &kotak) == 0 maka
+            kembalikan 0
+        selesai
+        kembalikan d.logis(bulat(kotak.bawah - kotak.atas), r.dpi)
+    selesai
+selesai

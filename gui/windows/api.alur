@@ -51,6 +51,10 @@ luar "user32.dll"
     ): bulat32
 selesai
 
+luar "comctl32.dll"
+    fungsi InitCommonControlsEx(icc: *taktanda32): bulat32
+selesai
+
 luar "gdi32.dll"
     fungsi CreateFontIndirectW(lf: *byte): bulat
     fungsi DeleteObject(o: bulat): bulat32
@@ -73,6 +77,7 @@ ekspor rekaman RekamanJendela
     lebar: bulat
     tinggi: bulat
     papan: bulat
+    bilah: bulat
     id_bawaan: bulat
     akselerator: bulat
     kontrol_dibuat: bulat
@@ -219,6 +224,27 @@ ekspor fungsi hapus_font(f: bulat)
             DeleteObject(f)
         selesai
     selesai
+selesai
+
+# ---- Bilah ----
+
+# Mendaftarkan kelas bilah status dan bilah alat (ICC_BAR_CLASSES = 4).
+ekspor fungsi siapkan_bar(): boolan
+    var icc = alokasi<taktanda32>(2)
+    var siap = salah
+    tidak_aman
+        var u = irisan(icc, 2)
+        u[0] = 8
+        u[1] = 4
+        siap = InitCommonControlsEx(icc) != 0
+    selesai
+    bebaskan(icc, 2)
+    kembalikan siap
+selesai
+
+# TB_AUTOSIZE = 1057.
+ekspor fungsi tata_bilah(h: bulat)
+    kirim(h, 1057, 0, 0)
 selesai
 
 # ---- Papan status ----

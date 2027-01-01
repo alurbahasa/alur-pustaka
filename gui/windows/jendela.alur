@@ -156,6 +156,7 @@ ekspor fungsi jendela(k: *d.Keadaan, judul: teks, x: bulat, y: bulat, l: bulat, 
         r.lebar = l
         r.tinggi = t
         r.tahan_tutup = salah
+        r.bilah = 0
         api.pasang_rekaman(h, penunjuk_ke<byte>(r))
         # Monitor tempat jendela muncul bisa ber-DPI lain daripada sistem.
         var dpi_jendela = bulat(GetDpiForWindow(h))
@@ -301,6 +302,8 @@ fungsi terapkan_dpi(h: bulat, dpi: bulat, saran: bulat)
         selama c != 0 lakukan
             jika c == r.papan maka
                 papan_dpi(c, dpi_lama, dpi)
+            lainnya jika c == r.bilah maka
+                api.tata_bilah(c)
             lainnya jika api.berekaman(c) maka
                 var q = api.rekaman_kontrol(c)
                 api.posisi(
@@ -313,7 +316,7 @@ fungsi terapkan_dpi(h: bulat, dpi: bulat, saran: bulat)
                 )
             selesai
             var f = r.font
-            jika c != r.papan dan api.berekaman(c) dan api.rekaman_kontrol(c).tetap_font maka
+            jika c != r.papan dan c != r.bilah dan api.berekaman(c) dan api.rekaman_kontrol(c).tetap_font maka
                 f = r.font_tetap
             selesai
             api.pasang_font(c, f)
@@ -387,6 +390,13 @@ fungsi perintah(k: *d.Keadaan, h: bulat, w: bulat, l: bulat): boolan
                 antre(k, pr.JenisPeristiwa.ButirBerubah, sumber)
                 kembalikan benar
             selesai
+        kasus d.JenisObjek.BilahAlat maka
+            # Tombol bilah memakai id butir menu.
+            var butir = d.handle_dari(k, id, benar)
+            jika butir != 0 maka
+                antre(k, pr.JenisPeristiwa.MenuDipilih, butir)
+                kembalikan benar
+            selesai
         kasus _ maka
             kembalikan salah
     selesai
@@ -400,7 +410,7 @@ fungsi bersihkan(h: bulat)
         var k = penunjuk_ke<d.Keadaan>(r.keadaan)
         var c = api.tetangga(h, api.anak)
         selama c != 0 lakukan
-            jika c != r.papan dan api.berekaman(c) maka
+            jika c != r.papan dan c != r.bilah dan api.berekaman(c) maka
                 bebaskan(
                     api.rekaman_kontrol(c),
                     1,
@@ -462,6 +472,9 @@ luar fungsi prosedur(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
         lainnya jika pesan == 5 maka
             jika r.papan != 0 maka
                 api.tata_papan(r.papan)
+            selesai
+            jika r.bilah != 0 maka
+                api.tata_bilah(r.bilah)
             selesai
             antre(k, pr.JenisPeristiwa.UkuranBerubah, r.pegangan)
             kembalikan 0
