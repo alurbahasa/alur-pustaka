@@ -273,6 +273,40 @@ ekspor fungsi warnai(
     kembalikan ed.warnai(a.keadaan, bulat(e), baris, kolom, n, warna)
 selesai
 
+# ---- Perintah sunting editor ----
+
+ekspor fungsi urungkan(a: Aplikasi, e: pr.Objek): boolan
+    kembalikan ed.urungkan(a.keadaan, bulat(e))
+selesai
+
+ekspor fungsi ulangi(a: Aplikasi, e: pr.Objek): boolan
+    kembalikan ed.ulangi(a.keadaan, bulat(e))
+selesai
+
+ekspor fungsi dapat_urungkan(a: Aplikasi, e: pr.Objek): boolan
+    kembalikan ed.dapat_urungkan(a.keadaan, bulat(e))
+selesai
+
+ekspor fungsi dapat_ulangi(a: Aplikasi, e: pr.Objek): boolan
+    kembalikan ed.dapat_ulangi(a.keadaan, bulat(e))
+selesai
+
+ekspor fungsi potong(a: Aplikasi, e: pr.Objek)
+    ed.potong(a.keadaan, bulat(e))
+selesai
+
+ekspor fungsi salin(a: Aplikasi, e: pr.Objek)
+    ed.salin(a.keadaan, bulat(e))
+selesai
+
+ekspor fungsi tempel(a: Aplikasi, e: pr.Objek)
+    ed.tempel(a.keadaan, bulat(e))
+selesai
+
+ekspor fungsi pilih_semua(a: Aplikasi, e: pr.Objek)
+    ed.pilih_semua(a.keadaan, bulat(e))
+selesai
+
 # ---- Nilai ----
 
 ekspor fungsi teks_atur(a: Aplikasi, o: pr.Objek, isi: teks): boolan

@@ -254,6 +254,52 @@ fungsi riwayat(dok: bulat, perintah: bulat): boolan
     selesai
 selesai
 
+# ---- Perintah sunting ----
+
+# EM_UNDO = 199, EM_REDO = 1108.
+ekspor fungsi urungkan(k: *d.Keadaan, h: bulat): boolan
+    var t = natif(k, h)
+    var ok = api.kirim(t, 199, 0, 0) != 0
+    periksa_gulir(t)
+    kembalikan ok
+selesai
+
+ekspor fungsi ulangi(k: *d.Keadaan, h: bulat): boolan
+    var t = natif(k, h)
+    var ok = api.kirim(t, 1108, 0, 0) != 0
+    periksa_gulir(t)
+    kembalikan ok
+selesai
+
+# EM_CANUNDO = 198, EM_CANREDO = 1109.
+ekspor fungsi dapat_urungkan(k: *d.Keadaan, h: bulat): boolan
+    kembalikan api.kirim(natif(k, h), 198, 0, 0) != 0
+selesai
+
+ekspor fungsi dapat_ulangi(k: *d.Keadaan, h: bulat): boolan
+    kembalikan api.kirim(natif(k, h), 1109, 0, 0) != 0
+selesai
+
+# WM_CUT = 768.
+ekspor fungsi potong(k: *d.Keadaan, h: bulat)
+    api.kirim(natif(k, h), 768, 0, 0)
+selesai
+
+# WM_COPY = 769.
+ekspor fungsi salin(k: *d.Keadaan, h: bulat)
+    api.kirim(natif(k, h), 769, 0, 0)
+selesai
+
+# WM_PASTE = 770; subkelas menempel teks polos.
+ekspor fungsi tempel(k: *d.Keadaan, h: bulat)
+    api.kirim(natif(k, h), 770, 0, 0)
+selesai
+
+# EM_SETSEL = 177; (0, -1) = seluruh isi.
+ekspor fungsi pilih_semua(k: *d.Keadaan, h: bulat)
+    api.kirim(natif(k, h), 177, 0, -1)
+selesai
+
 # ---- Format ----
 
 # Mengubah format huruf di luar riwayat urungkan dan tanpa `NilaiBerubah`.
@@ -497,7 +543,7 @@ fungsi lepas_subkelas(h: bulat)
 selesai
 
 # Tempel sebagai teks polos (EM_PASTESPECIAL = 1088, CF_UNICODETEXT = 13).
-fungsi tempel(h: bulat)
+fungsi tempel_polos(h: bulat)
     asli(h, 1088, 13, 0)
 selesai
 
@@ -522,14 +568,14 @@ luar fungsi prosedur(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
                 kembalikan 0
             selesai
             jika (w == 86 dan api.ditekan(17)) atau (w == 45 dan api.ditekan(16)) maka
-                tempel(h)
+                tempel_polos(h)
                 periksa_gulir(h)
                 kembalikan 0
             selesai
         selesai
         # WM_PASTE = 770.
         jika pesan == 770 maka
-            tempel(h)
+            tempel_polos(h)
             periksa_gulir(h)
             kembalikan 0
         selesai

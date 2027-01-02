@@ -44,6 +44,10 @@ Setelah `gui.tahan_penutupan(a, j, benar)`, tombol tutup hanya mengirim `Ditutup
 
 `gui.warnai(a, e, baris, kolom, n, 0xRRGGBB)` mewarnai rentang dalam satu baris; hasil `salah` bila di luar isi. Pewarnaan tidak masuk riwayat urungkan dan tidak mengirim `NilaiBerubah`.
 
+## Perintah sunting
+
+Untuk `editor`: `gui.urungkan`, `gui.ulangi`, `gui.potong`, `gui.salin`, `gui.tempel`, `gui.pilih_semua`. `gui.dapat_urungkan` dan `gui.dapat_ulangi` membaca status untuk `izin_atur`; baca ulang saat `NilaiBerubah`. `teks_atur` mengosongkan riwayat.
+
 ## Butir menu bercentang
 
 `gui.centang_atur(a, butir, benar)` memberi tanda centang pada butir menu; `gui.dicentang(a, butir)` membacanya. Klik hanya mengirim `MenuDipilih`; aplikasi yang mengubah centang.

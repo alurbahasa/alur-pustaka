@@ -145,3 +145,29 @@ uji "editor: gulir tanpa fokus, warna saat ganti font, kliping nomor"
     lb.lepas(kj)
     gui.lepas(a)
 selesai
+
+fungsi isi_sama(a: gui.Aplikasi, e: pr.Objek, harap: teks): boolan
+    var isi = gui.teks_ambil(a, e)
+    var sama = tk.lihat(isi) == harap
+    tk.lepas(isi)
+    kembalikan sama
+selesai
+
+uji "editor: perintah sunting"
+    var a = tegas gui.baru()
+    var j = tegas gui.jendela(a, "uji-editor3", 0, 0, 500, 300)
+    var e = tegas gui.editor(a, j, 0, 0, 400, 200)
+    pastikan(gui.teks_atur(a, e, "abc"), "isi")
+    pastikan(tidak gui.dapat_urungkan(a, e) dan tidak gui.dapat_ulangi(a, e), "riwayat kosong")
+    gui.pilih_semua(a, e)
+    gui.salin(a, e)
+    gui.potong(a, e)
+    pastikan(isi_sama(a, e, ""), "potong")
+    pastikan(gui.dapat_urungkan(a, e), "dapat urungkan")
+    pastikan(gui.urungkan(a, e) dan isi_sama(a, e, "abc"), "urungkan")
+    pastikan(gui.dapat_ulangi(a, e), "dapat ulangi")
+    pastikan(gui.ulangi(a, e) dan isi_sama(a, e, ""), "ulangi")
+    gui.tempel(a, e)
+    pastikan(isi_sama(a, e, "abc"), "tempel")
+    gui.lepas(a)
+selesai

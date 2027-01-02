@@ -11,6 +11,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 ### Added
 
 - Jendela memakai ikon aplikasi (`[aplikasi] ikon`).
+- Perintah sunting `editor`: `urungkan`, `ulangi`, `potong`, `salin`, `tempel`, `pilih_semua`, serta status `dapat_urungkan` dan `dapat_ulangi`.
 - Dokumen centang butir menu lewat `centang_atur` dan `dicentang`.
 - `editor` dan `warnai`: editor kode RichEdit bernomor baris dengan pewarnaan rentang di luar riwayat urungkan.
 - `pembagi` dan `pembagi_posisi`: pembagi panel yang digeser tetikus atau panah.
