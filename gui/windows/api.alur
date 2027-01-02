@@ -205,7 +205,6 @@ ekspor fungsi kirim(h: bulat, pesan: bulat, w: bulat, l: bulat): bulat
     selesai
 selesai
 
-# `arah`: `terakhir`, `berikut`, `sebelum`, atau `anak`; 0 bila tidak ada.
 ekspor fungsi gambar_menu(h: bulat)
     tidak_aman
         DrawMenuBar(h)
@@ -225,6 +224,7 @@ ekspor fungsi status_menu(menu: bulat, id: bulat): bulat
     selesai
 selesai
 
+# `arah`: `terakhir`, `berikut`, `sebelum`, atau `anak`; 0 bila tidak ada.
 ekspor fungsi tetangga(h: bulat, arah: bulat): bulat
     tidak_aman
         kembalikan GetWindow(h, taktanda32(arah))
