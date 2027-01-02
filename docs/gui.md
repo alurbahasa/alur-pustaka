@@ -55,6 +55,10 @@ Pilihan oleh pemakai mengirim `ButirBerubah`; Enter dan klik ganda mengirim `Dia
 
 Muat saat dibuka: panggil `simpul_beranak(a, s, benar)`. Saat dibuka dan belum beranak, `s` mengirim `Dibuka`; tambahkan anaknya lalu panggil `simpul_buka(a, s, benar)`.
 
+## Bilah tegak
+
+`gui.bilah_tegak(a, j)` membuat bilah di sisi kiri jendela. `gui.bilah_ikon(a, b, butir, "ikon/cari.ico", "Cari")` menambah tombol berikon yang terikat butir menu; teks terakhir menjadi tooltip dan nama aksesibel. Sertakan beberapa ukuran (24, 30, 36, 48) dalam `.ico` agar tajam di tiap DPI. Tata kontrol di kanan `gui.bilah_lebar(a, b)`.
+
 ## Tata, judul, font, kursor
 
 - `gui.tata(a, o, x, y, l, t)` mengatur posisi kontrol; panggil saat `UkuranBerubah`.

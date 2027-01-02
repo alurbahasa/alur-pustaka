@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- `bilah_tegak`, `bilah_ikon`, `bilah_lebar`: bilah tegak berikon per DPI dengan petunjuk.
 - `pohon` dan `simpul`: kontrol pohon dengan muat saat dibuka.
 - Pintasan menu bertahap, mis. `Ctrl+K Ctrl+O`.
 - `tahan_tombol`: Enter, Esc, dan panah pada `masukan` dan `daftar` menjadi peristiwa; klik ganda `daftar` mengirim `Diaktifkan`.

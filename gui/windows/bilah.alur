@@ -1,11 +1,7 @@
-# Bilah alat: tombol berteks yang terikat butir menu. Gagal OS: 0 atau `salah`.
+# Bilah alat mendatar (berteks) dan tegak (berikon), terikat butir menu. Gagal OS: 0 atau `salah`.
 impor dasar sebagai d
 impor windows.api sebagai api
 impor windows.lebar sebagai lb
-
-luar "user32.dll"
-    fungsi GetWindowRect(h: bulat, r: *api.Kotak): bulat32
-selesai
 
 # Satu per jendela; 0 bila sudah ada atau gagal.
 ekspor fungsi bilah(k: *d.Keadaan, j: bulat): bulat
@@ -38,11 +34,132 @@ ekspor fungsi bilah(k: *d.Keadaan, j: bulat): bulat
     kembalikan d.daftarkan(k, h, j, d.JenisObjek.BilahAlat)
 selesai
 
+fungsi tegak(k: *d.Keadaan, s: d.Slot): boolan
+    var r = api.rekaman_jendela(d.natif_akar(k, s))
+    tidak_aman
+        kembalikan r.bilah_tegak == s.natif
+    selesai
+selesai
+
+# Satu per jendela, di sisi kiri; 0 bila sudah ada atau gagal.
+ekspor fungsi bilah_tegak(k: *d.Keadaan, j: bulat): bulat
+    var induk = d.natif_jendela(k, j)
+    var r = api.rekaman_jendela(induk)
+    var lama = 0
+    tidak_aman
+        lama = r.bilah_tegak
+    selesai
+    jika lama != 0 atau tidak api.siapkan_bar() maka
+        kembalikan 0
+    selesai
+    var wk = lb.dari_teks("ToolbarWindow32")
+    var wi = lb.dari_teks("")
+    # WS_CHILD | WS_VISIBLE; TBSTYLE_TOOLTIPS = 256, TBSTYLE_FLAT = 2048;
+    # CCS_NORESIZE = 4, CCS_NOPARENTALIGN = 8, CCS_NODIVIDER = 64, CCS_VERT = 128.
+    var h = api.buat_native(0, wk.data, wi.data, 1342179788, 0, 0, 0, 0, induk, 0)
+    lb.lepas(wi)
+    lb.lepas(wk)
+    jika h == 0 maka
+        kembalikan 0
+    selesai
+    # TB_BUTTONSTRUCTSIZE = 1054; TB_SETMAXTEXTROWS = 1084: teks menjadi petunjuk.
+    api.kirim(h, 1054, 32, 0)
+    api.kirim(h, 1084, 0, 0)
+    tidak_aman
+        r.bilah_tegak = h
+        r.ikon_jalur = bulat_dari_penunjuk(penunjuk_ke<byte>(alokasi<bulat>(api.ikon_maks)))
+        r.ikon_jumlah = 0
+        api.pasang_font(h, r.font)
+    selesai
+    api.pasang_ikon(induk)
+    api.tata_tegak(induk)
+    kembalikan d.daftarkan(k, h, j, d.JenisObjek.BilahAlat)
+selesai
+
+# `butir` wajib butir menu jendela yang sama; `salah` bila ikon tidak dapat dimuat.
+ekspor fungsi bilah_ikon(
+    k: *d.Keadaan,
+    b: bulat,
+    butir: bulat,
+    jalur_ikon: teks,
+    petunjuk: teks,
+    izin_awal: boolan,
+): boolan
+    var s = d.wajib(k, b, d.gol_bilah)
+    var m = d.wajib(k, butir, d.gol_butir_menu)
+    var induk = d.natif_akar(k, s)
+    pastikan(d.natif_akar(k, m) == induk, "gui: butir menu jendela lain")
+    pastikan(tegak(k, s), "gui: bukan bilah tegak")
+    var r = api.rekaman_jendela(induk)
+    var jalur = lb.dari_teks(jalur_ikon)
+    var nomor = 0
+    var ikon = 0
+    tidak_aman
+        nomor = r.ikon_jumlah
+        ikon = api.muat_ikon(jalur.data, r.dpi)
+    selesai
+    jika ikon == 0 atau nomor >= api.ikon_maks maka
+        jika ikon != 0 maka
+            api.buang_ikon(ikon)
+        selesai
+        lb.lepas(jalur)
+        kembalikan salah
+    selesai
+    api.buang_ikon(ikon)
+    var w = lb.dari_teks(petunjuk)
+    var p = alokasi<byte>(32)
+    var ok = salah
+    tidak_aman
+        # Jalur dimiliki rekaman jendela sampai jendela hancur.
+        var daftar_jalur = irisan(
+            penunjuk_ke<bulat>(penunjuk_dari_bulat(r.ikon_jalur)),
+            api.ikon_maks,
+        )
+        daftar_jalur[nomor] = bulat_dari_penunjuk(jalur.data)
+        r.ikon_jumlah = nomor + 1
+        api.pasang_ikon(induk)
+        var isian = irisan(p, 32)
+        untuk i dalam 0 .. 32 lakukan
+            isian[i] = byte(0)
+        selesai
+        var angka = irisan(penunjuk_ke<bulat32>(p), 2)
+        angka[0] = bulat32(nomor)
+        angka[1] = bulat32(m.natif)
+        # TBSTATE_ENABLED = 4, TBSTATE_WRAP = 32.
+        isian[8] = byte(32)
+        jika izin_awal maka
+            isian[8] = byte(36)
+        selesai
+        var nama = irisan(penunjuk_ke<bulat>(penunjuk_geser<byte>(p, 24)), 1)
+        nama[0] = bulat_dari_penunjuk(w.data)
+        # TB_ADDBUTTONSW = 1092.
+        ok = api.kirim(s.natif, 1092, 1, bulat_dari_penunjuk(p)) != 0
+    selesai
+    bebaskan(p, 32)
+    lb.lepas(w)
+    jika tidak ok maka
+        tidak_aman
+            r.ikon_jumlah = nomor
+        selesai
+        api.pasang_ikon(induk)
+        lb.lepas(jalur)
+    selesai
+    kembalikan ok
+selesai
+
+# Lebar logis bilah tegak, untuk menata kontrol di kanannya.
+ekspor fungsi bilah_lebar(k: *d.Keadaan, b: bulat): bulat
+    var s = d.wajib(k, b, d.gol_bilah)
+    pastikan(tegak(k, s), "gui: bukan bilah tegak")
+    kembalikan api.lebar_tegak
+selesai
+
 # `butir` wajib butir menu jendela yang sama.
 ekspor fungsi bilah_tombol(k: *d.Keadaan, b: bulat, butir: bulat, isi: teks, izin_awal: boolan): boolan
     var s = d.wajib(k, b, d.gol_bilah)
     var m = d.wajib(k, butir, d.gol_butir_menu)
     pastikan(d.natif_akar(k, m) == d.natif_akar(k, s), "gui: butir menu jendela lain")
+    pastikan(tidak tegak(k, s), "gui: bilah tegak memakai ikon")
     var w = lb.dari_teks(isi)
     var p = alokasi<byte>(32)
     var ok = salah
@@ -75,17 +192,22 @@ selesai
 ekspor fungsi izin(k: *d.Keadaan, butir: bulat, nilai: boolan)
     var m = d.wajib(k, butir, d.gol_butir_menu)
     var r = api.rekaman_jendela(d.natif_akar(k, m))
-    var h = 0
-    tidak_aman
-        h = r.bilah
+    var v = 0
+    jika nilai maka
+        v = 1
     selesai
-    jika h != 0 maka
-        var v = 0
-        jika nilai maka
-            v = 1
-        selesai
-        # TB_ENABLEBUTTON = 1025.
-        api.kirim(h, 1025, m.natif, v)
+    var mendatar = 0
+    var berdiri = 0
+    tidak_aman
+        mendatar = r.bilah
+        berdiri = r.bilah_tegak
+    selesai
+    # TB_ENABLEBUTTON = 1025.
+    jika mendatar != 0 maka
+        api.kirim(mendatar, 1025, m.natif, v)
+    selesai
+    jika berdiri != 0 maka
+        api.kirim(berdiri, 1025, m.natif, v)
     selesai
 selesai
 
@@ -93,11 +215,7 @@ selesai
 ekspor fungsi bilah_tinggi(k: *d.Keadaan, b: bulat): bulat
     var s = d.wajib(k, b, d.gol_bilah)
     var r = api.rekaman_jendela(d.natif_akar(k, s))
-    var kotak = api.Kotak(kiri: 0, atas: 0, kanan: 0, bawah: 0)
     tidak_aman
-        jika GetWindowRect(s.natif, &kotak) == 0 maka
-            kembalikan 0
-        selesai
-        kembalikan d.logis(bulat(kotak.bawah - kotak.atas), r.dpi)
+        kembalikan d.logis(api.tinggi_native(s.natif), r.dpi)
     selesai
 selesai

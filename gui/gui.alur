@@ -502,6 +502,27 @@ ekspor fungsi bilah_tombol(a: Aplikasi, b: pr.Objek, butir: pr.Objek, isi: teks)
     kembalikan bl.bilah_tombol(a.keadaan, bulat(b), bulat(butir), isi, izin_awal)
 selesai
 
+ekspor fungsi bilah_tegak(a: Aplikasi, j: pr.Objek): pr.Objek!GalatGui
+    kembalikan jadi(bl.bilah_tegak(a.keadaan, bulat(j)))
+selesai
+
+# Tombol berikon dari berkas `.ico`; `petunjuk` = tooltip dan nama aksesibel.
+ekspor fungsi bilah_ikon(
+    a: Aplikasi,
+    b: pr.Objek,
+    butir: pr.Objek,
+    jalur_ikon: teks,
+    petunjuk: teks,
+): boolan
+    var izin_awal = mn.diizinkan(a.keadaan, bulat(butir))
+    kembalikan bl.bilah_ikon(a.keadaan, bulat(b), bulat(butir), jalur_ikon, petunjuk, izin_awal)
+selesai
+
+# Lebar logis bilah tegak.
+ekspor fungsi bilah_lebar(a: Aplikasi, b: pr.Objek): bulat
+    kembalikan bl.bilah_lebar(a.keadaan, bulat(b))
+selesai
+
 ekspor fungsi bilah_tinggi(a: Aplikasi, b: pr.Objek): bulat
     kembalikan bl.bilah_tinggi(a.keadaan, bulat(b))
 selesai

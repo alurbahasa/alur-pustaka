@@ -32,6 +32,18 @@ ekspor fungsi lepas(w: Lebar)
     bebaskan(w.data, w.ukuran)
 selesai
 
+# Melepas penyangga berakhiran NUL yang hanya disimpan penunjuknya.
+ekspor fungsi lepas_teks(data: *byte)
+    var n = 0
+    tidak_aman
+        var u = irisan(penunjuk_ke<taktanda16>(data), 32768)
+        selama u[n] != 0 lakukan
+            n = n + 1
+        selesai
+    selesai
+    bebaskan(data, 2 * (n + 1))
+selesai
+
 # Penyangga nol untuk `unit` satuan UTF-16, termasuk NUL.
 ekspor fungsi penyangga(unit: bulat): Lebar
     pastikan(unit > 0, "gui: penyangga kosong")

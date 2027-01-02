@@ -120,6 +120,9 @@ ekspor fungsi jendela(k: *d.Keadaan, judul: teks, x: bulat, y: bulat, l: bulat, 
         r.tinggi = t
         r.tahan_tutup = salah
         r.bilah = 0
+        r.bilah_tegak = 0
+        r.ikon_jalur = 0
+        r.ikon_jumlah = 0
         api.pasang_rekaman(h, penunjuk_ke<byte>(r))
         # Monitor tempat jendela muncul bisa ber-DPI lain daripada sistem.
         var dpi_jendela = bulat(GetDpiForWindow(h))
@@ -282,6 +285,8 @@ fungsi terapkan_dpi(h: bulat, dpi: bulat, saran: bulat)
             api.pasang_font(c, f)
             c = api.tetangga(c, api.berikut)
         selesai
+        api.pasang_ikon(h)
+        api.tata_tegak(h)
         api.hapus_font(font_lama)
         api.hapus_font(tetap_lama)
     selesai
@@ -437,6 +442,15 @@ fungsi bersihkan(h: bulat)
             c = api.tetangga(c, api.berikut)
         selesai
         d.hapus(k, r.pegangan)
+        jika r.bilah_tegak != 0 maka
+            # TB_SETIMAGELIST = 1072.
+            api.hapus_daftar_ikon(api.kirim(r.bilah_tegak, 1072, 0, 0))
+            var jalur = irisan(penunjuk_ke<bulat>(penunjuk_dari_bulat(r.ikon_jalur)), api.ikon_maks)
+            untuk i dalam 0 .. r.ikon_jumlah lakukan
+                lb.lepas_teks(penunjuk_ke<byte>(penunjuk_dari_bulat(jalur[i])))
+            selesai
+            bebaskan(penunjuk_ke<bulat>(penunjuk_dari_bulat(r.ikon_jalur)), api.ikon_maks)
+        selesai
         api.hapus_font(r.font)
         api.hapus_font(r.font_tetap)
         jika r.akselerator != 0 maka
@@ -498,6 +512,7 @@ luar fungsi prosedur(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
             jika r.bilah != 0 maka
                 api.tata_bilah(r.bilah)
             selesai
+            api.tata_tegak(h)
             antre(k, pr.JenisPeristiwa.UkuranBerubah, r.pegangan)
             kembalikan 0
             # WM_CLOSE = 16.
