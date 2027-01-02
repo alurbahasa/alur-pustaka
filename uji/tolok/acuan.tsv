@@ -1,15 +1,15 @@
 # Alur 0.1.0-rc.6 (EKA)
-# cpu AMD EPYC 7763 64-Core Processor
+# cpu AMD EPYC 9V45 96-Core Processor
 program	metrik	nilai
-halo	kompilasi	191379
-halo	jalan	6660
-halo	memori	4849664
+halo	kompilasi	112937
+halo	jalan	5380
+halo	memori	4841472
 halo	ukuran	23040
-kontrol	kompilasi	240600
-kontrol	jalan	839070
-kontrol	memori	8081408
+kontrol	kompilasi	136765
+kontrol	jalan	468385
+kontrol	memori	8085504
 kontrol	ukuran	38400
-peristiwa	kompilasi	240118
-peristiwa	jalan	83295
-peristiwa	memori	12566528
-peristiwa	ukuran	35840
+peristiwa	kompilasi	146436
+peristiwa	jalan	55251
+peristiwa	memori	12574720
+peristiwa	ukuran	36864
