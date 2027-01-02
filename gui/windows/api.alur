@@ -51,6 +51,8 @@ luar "user32.dll"
         bendera: taktanda32,
     ): bulat32
     fungsi GetParent(h: bulat): bulat
+    fungsi GetMenu(h: bulat): bulat
+    fungsi GetMenuState(menu: bulat, id: taktanda32, bendera: taktanda32): bulat32
     fungsi GetKeyState(kunci: bulat32): taktanda32
     fungsi GetNextDlgTabItem(dlg: bulat, ctl: bulat, mundur: bulat32): bulat
     fungsi GetSysColor(i: bulat32): taktanda32
@@ -172,6 +174,19 @@ ekspor fungsi kirim(h: bulat, pesan: bulat, w: bulat, l: bulat): bulat
 selesai
 
 # `arah`: `terakhir`, `berikut`, `sebelum`, atau `anak`; 0 bila tidak ada.
+ekspor fungsi menu_jendela(h: bulat): bulat
+    tidak_aman
+        kembalikan GetMenu(h)
+    selesai
+selesai
+
+# Status butir menurut id, termasuk di submenu; -1 bila tidak ada.
+ekspor fungsi status_menu(menu: bulat, id: bulat): bulat
+    tidak_aman
+        kembalikan bulat(GetMenuState(menu, taktanda32(id), 0))
+    selesai
+selesai
+
 ekspor fungsi tetangga(h: bulat, arah: bulat): bulat
     tidak_aman
         kembalikan GetWindow(h, taktanda32(arah))

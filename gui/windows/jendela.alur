@@ -1,5 +1,6 @@
 # Jendela tingkat atas, prosedur pesan, pompa, DPI, dan pewaktu.
 impor dasar sebagai d
+impor pintasan sebagai pn
 impor windows.api sebagai api
 impor windows.lebar sebagai lb
 impor opsi
@@ -521,7 +522,41 @@ fungsi tombol_ditahan(akar: bulat, h: bulat, tombol: bulat): boolan
     kembalikan benar
 selesai
 
-# Akselerator, tombol yang ditahan, Tab keluar dari area teks, lalu navigasi dialog.
+# Pintasan dua ketukan; `benar` bila ketukan ditelan.
+fungsi pintasan_bertahap(akar: bulat, tombol: bulat): boolan
+    # Shift, Ctrl, Alt, CapsLock, dan tombol Windows bukan ketukan.
+    jika (tombol >= 16 dan tombol <= 18) atau tombol == 20 atau tombol == 91 atau tombol == 92 maka
+        kembalikan salah
+    selesai
+    # FVIRTKEY | FNOINVERT = 3, FSHIFT = 4, FCONTROL = 8, FALT = 16.
+    var bendera = 3
+    jika api.ditekan(16) maka
+        bendera = bendera + 4
+    selesai
+    jika api.ditekan(17) maka
+        bendera = bendera + 8
+    selesai
+    jika api.ditekan(18) maka
+        bendera = bendera + 16
+    selesai
+    tidak_aman
+        var k = penunjuk_ke<d.Keadaan>(api.rekaman_jendela(akar).keadaan)
+        var hasil = pn.ketuk(&k.pintasan, akar, bendera * 65536 + tombol)
+        jika hasil == pn.lewat maka
+            kembalikan salah
+        selesai
+        jika hasil != pn.tahan maka
+            # Butir nonaktif (MF_GRAYED = 1) ditelan tanpa peristiwa.
+            var id = opsi.buka(d.cari(k, hasil)).natif
+            jika api.status_menu(api.menu_jendela(akar), id) bit_dan 1 == 0 maka
+                antre(k, pr.JenisPeristiwa.MenuDipilih, hasil)
+            selesai
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+# Pintasan bertahap, akselerator, tombol yang ditahan, Tab keluar dari area teks, lalu navigasi dialog.
 fungsi diurus_dialog(msg: *Pesan): boolan
     tidak_aman
         var m = irisan(msg, 1)[0]
@@ -534,6 +569,15 @@ fungsi diurus_dialog(msg: *Pesan): boolan
             kembalikan salah
         selesai
         jika api.berekaman(akar) maka
+            # WM_KEYDOWN = 256, WM_SYSKEYDOWN = 260.
+            jika (m.pesan == 256 atau m.pesan == 260) dan pintasan_bertahap(akar, m.w) maka
+                kembalikan benar
+            selesai
+            # Tombol tetikus ditekan (513, 516, 519) membatalkan awalan.
+            jika m.pesan == 513 atau m.pesan == 516 atau m.pesan == 519 maka
+                var k = penunjuk_ke<d.Keadaan>(api.rekaman_jendela(akar).keadaan)
+                pn.batal(&k.pintasan)
+            selesai
             var akselerator = api.rekaman_jendela(akar).akselerator
             jika akselerator != 0 dan TranslateAcceleratorW(akar, akselerator, msg) != 0 maka
                 kembalikan benar

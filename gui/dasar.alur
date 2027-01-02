@@ -2,6 +2,7 @@
 impor daftar sebagai df
 impor opsi
 impor peristiwa sebagai pr
+impor pintasan sebagai pn
 
 # Handle = generasi (32 bit atas) dan indeks (32 bit bawah); 0 tidak pernah sah.
 tetap generasi_maks = 2147483647
@@ -57,6 +58,7 @@ ekspor rekaman Keadaan
     slot: df.Daftar<Slot>
     bebas: df.Daftar<bulat>
     antrean: df.Daftar<pr.Peristiwa>
+    pintasan: pn.Tabel
 selesai
 
 ekspor fungsi baru(): *Keadaan
@@ -64,6 +66,7 @@ ekspor fungsi baru(): *Keadaan
     k.slot = df.baru<Slot>()
     k.bebas = df.baru<bulat>()
     k.antrean = df.baru<pr.Peristiwa>()
+    k.pintasan = pn.baru()
     kembalikan k
 selesai
 
@@ -71,6 +74,7 @@ ekspor fungsi lepas(k: *Keadaan)
     df.lepas(k.slot)
     df.lepas(k.bebas)
     df.lepas(k.antrean)
+    pn.lepas(&k.pintasan)
     bebaskan(k, 1)
 selesai
 
@@ -214,6 +218,7 @@ ekspor fungsi hapus(k: *Keadaan, handle: bulat)
         selesai
     selesai
     buang_peristiwa(k, handle)
+    pn.buang(&k.pintasan, handle)
 selesai
 
 # Slot yang generasinya habis tidak dipakai ulang.

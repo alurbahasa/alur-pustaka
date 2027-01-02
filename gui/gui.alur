@@ -426,7 +426,7 @@ ekspor fungsi menu(a: Aplikasi, induk: pr.Objek, isi: teks): pr.Objek!GalatGui
     kembalikan jadi(mn.menu(a.keadaan, bulat(induk), isi))
 selesai
 
-# `isi` boleh memuat tab lalu pintasan, mis. "&Simpan\tCtrl+S".
+# `isi` boleh memuat tab lalu pintasan, mis. "&Simpan\tCtrl+S" atau "&Buka\tCtrl+K Ctrl+O".
 ekspor fungsi butir_menu(a: Aplikasi, m: pr.Objek, isi: teks): pr.Objek!GalatGui
     kembalikan jadi(mn.butir_menu(a.keadaan, bulat(m), isi))
 selesai

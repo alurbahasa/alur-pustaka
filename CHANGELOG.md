@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Pintasan menu bertahap, mis. `Ctrl+K Ctrl+O`.
 - `tahan_tombol`: Enter, Esc, dan panah pada `masukan` dan `daftar` menjadi peristiwa; klik ganda `daftar` mengirim `Diaktifkan`.
 - Jendela memakai ikon aplikasi (`[aplikasi] ikon`).
 - Cari dan ganti `editor`: `cari`, `seleksi_ambil`, `seleksi_atur`, `seleksi_ganti`, tipe `Rentang` dan `OpsiCari`.

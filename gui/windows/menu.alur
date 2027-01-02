@@ -1,6 +1,7 @@
 # Menu dan akselerator. Gagal OS: 0 atau `salah`; handle basi atau salah jenis = panik.
 # Menu hancur bersama jendelanya; tabel akselerator milik rekaman jendela.
 impor dasar sebagai d
+impor pintasan sebagai pn
 impor windows.api sebagai api
 impor windows.lebar sebagai lb
 impor daftar sebagai df
@@ -14,14 +15,12 @@ tetap id_maks = 65535
 luar "user32.dll"
     fungsi CreateMenu(): bulat
     fungsi CreatePopupMenu(): bulat
-    fungsi GetMenu(h: bulat): bulat
     fungsi SetMenu(h: bulat, menu: bulat): bulat32
     fungsi DestroyMenu(menu: bulat): bulat32
     fungsi DrawMenuBar(h: bulat): bulat32
     fungsi AppendMenuW(menu: bulat, bendera: taktanda32, id: bulat, isi: *byte): bulat32
     fungsi EnableMenuItem(menu: bulat, id: taktanda32, bendera: taktanda32): bulat32
     fungsi CheckMenuItem(menu: bulat, id: taktanda32, bendera: taktanda32): bulat32
-    fungsi GetMenuState(menu: bulat, id: taktanda32, bendera: taktanda32): bulat32
     fungsi CopyAcceleratorTableW(tabel: bulat, tujuan: *byte, jumlah: bulat32): bulat32
     fungsi CreateAcceleratorTableW(isi: *byte, jumlah: bulat32): bulat
 selesai
@@ -45,7 +44,7 @@ ekspor fungsi menu_bar(k: *d.Keadaan, j: bulat): bulat
     var h = d.natif_jendela(k, j)
     var m = 0
     tidak_aman
-        jika GetMenu(h) != 0 maka
+        jika api.menu_jendela(h) != 0 maka
             kembalikan 0
         selesai
         m = CreateMenu()
@@ -101,11 +100,7 @@ ekspor fungsi butir_menu(k: *d.Keadaan, m: bulat, isi: teks): bulat
     selesai
     d.pasang_natif(k, butir, id)
     var h = d.natif_akar(k, s)
-    var pk = pintasan(isi)
-    jika pk != 0 maka
-        # Bila gagal, butir tetap bekerja lewat menu.
-        tambah_akselerator(api.rekaman_jendela(h), pk, id)
-    selesai
+    ikat_pintasan(k, h, isi, butir, id)
     gambar(h)
     kembalikan butir
 selesai
@@ -142,10 +137,8 @@ selesai
 ekspor fungsi diizinkan(k: *d.Keadaan, butir: bulat): boolan
     var s = slot_butir(k, butir)
     var induk = slot_menu(k, s.induk)
-    tidak_aman
-        # MF_GRAYED = 1.
-        kembalikan GetMenuState(induk.natif, taktanda32(s.natif), 0) bit_dan 1 == 0
-    selesai
+    # MF_GRAYED = 1.
+    kembalikan api.status_menu(induk.natif, s.natif) bit_dan 1 == 0
 selesai
 
 ekspor fungsi menu_centang_atur(k: *d.Keadaan, butir: bulat, nilai: boolan): boolan
@@ -164,10 +157,8 @@ selesai
 ekspor fungsi menu_dicentang(k: *d.Keadaan, butir: bulat): boolan
     var s = slot_butir(k, butir)
     var induk = slot_menu(k, s.induk)
-    tidak_aman
-        var keadaan_butir = bulat(GetMenuState(induk.natif, taktanda32(s.natif), 0))
-        kembalikan keadaan_butir != -1 dan keadaan_butir bit_dan 8 != 0
-    selesai
+    var keadaan_butir = api.status_menu(induk.natif, s.natif)
+    kembalikan keadaan_butir != -1 dan keadaan_butir bit_dan 8 != 0
 selesai
 
 # ---- Akselerator ----
@@ -259,14 +250,10 @@ fungsi kode_tombol(t: teks): bulat
     kembalikan 0
 selesai
 
-# `fVirt x 65536 + tombol` dari teks sesudah tab; 0 bila tanpa pintasan atau tidak sah.
-# Hanya F1..F12 boleh tanpa Ctrl atau Alt.
-fungsi pintasan(isi: teks): bulat
-    var tab = opsi.nilai_atau(tk.cari(isi, "\t"), -1)
-    jika tab < 0 maka
-        kembalikan 0
-    selesai
-    var bagian = tk.bagi(isi[tab + 1:panjang(isi)], "+")
+# `fVirt x 65536 + tombol` dari satu ketukan; 0 bila tidak sah.
+# `bebas`: tombol selain F1..F12 boleh tanpa Ctrl atau Alt.
+fungsi ketukan(isi: teks, bebas: boolan): bulat
+    var bagian = tk.bagi(isi, "+")
     var n = df.panjang(bagian)
     # FVIRTKEY = 1, FNOINVERT = 2, FSHIFT = 4, FCONTROL = 8, FALT = 16.
     var bendera = 3
@@ -286,8 +273,33 @@ fungsi pintasan(isi: teks): bulat
     var tombol = kode_tombol(df.ambil(bagian, n - 1))
     df.lepas(bagian)
     var fungsi_f = tombol >= 112 dan tombol <= 123
-    jika tidak sah atau tombol == 0 atau (tidak fungsi_f dan bendera bit_dan 24 == 0) maka
+    jika tidak sah atau tombol == 0 atau (tidak bebas dan tidak fungsi_f dan bendera bit_dan 24 == 0) maka
         kembalikan 0
     selesai
     kembalikan bendera * 65536 + tombol
+selesai
+
+# Teks sesudah tab: satu ketukan (akselerator) atau dua dipisah spasi.
+# Pintasan tidak sah diabaikan; butir tetap bekerja lewat menu.
+fungsi ikat_pintasan(k: *d.Keadaan, h: bulat, isi: teks, butir: bulat, id: bulat)
+    var tab = opsi.nilai_atau(tk.cari(isi, "\t"), -1)
+    jika tab < 0 maka
+        kembalikan
+    selesai
+    var bagian = tk.bagi(isi[tab + 1:panjang(isi)], " ")
+    var n = df.panjang(bagian)
+    var awal = ketukan(df.ambil(bagian, 0), salah)
+    var lanjutan = 0
+    jika n == 2 maka
+        lanjutan = ketukan(df.ambil(bagian, 1), benar)
+    selesai
+    df.lepas(bagian)
+    jika awal == 0 maka
+        kembalikan
+    selesai
+    jika n == 1 maka
+        tambah_akselerator(api.rekaman_jendela(h), awal, id)
+    lainnya jika lanjutan != 0 maka
+        pn.tambah(&k.pintasan, h, awal, lanjutan, butir)
+    selesai
 selesai

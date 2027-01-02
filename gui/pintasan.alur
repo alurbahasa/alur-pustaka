@@ -1,0 +1,73 @@
+# Pintasan dua ketukan: tabel ikatan dan ketukan yang ditunggu.
+# Ketukan = `fVirt x 65536 + tombol virtual`.
+impor daftar sebagai df
+
+ekspor rekaman Ikatan
+    jendela: bulat
+    awal: bulat
+    kedua: bulat
+    butir: bulat
+selesai
+
+ekspor rekaman Tabel
+    ikatan: df.Daftar<Ikatan>
+    menunggu: bulat
+    jendela: bulat
+selesai
+
+ekspor tetap lewat = 0
+ekspor tetap tahan = -1
+
+ekspor fungsi baru(): Tabel
+    kembalikan Tabel(ikatan: df.baru<Ikatan>(), menunggu: 0, jendela: 0)
+selesai
+
+ekspor fungsi lepas(t: *Tabel)
+    df.lepas(t.ikatan)
+selesai
+
+ekspor fungsi tambah(t: *Tabel, jendela: bulat, awal: bulat, kedua: bulat, butir: bulat)
+    df.tambah(&t.ikatan, Ikatan(jendela: jendela, awal: awal, kedua: kedua, butir: butir))
+selesai
+
+ekspor fungsi buang(t: *Tabel, butir: bulat)
+    var i = 0
+    selama i < df.panjang(t.ikatan) lakukan
+        jika df.ambil(t.ikatan, i).butir == butir maka
+            df.hapus_di(&t.ikatan, i)
+        lainnya
+            i = i + 1
+        selesai
+    selesai
+selesai
+
+ekspor fungsi batal(t: *Tabel)
+    t.menunggu = 0
+selesai
+
+# `lewat`: bukan urusan pintasan; `tahan`: telan; selain itu handle butir terpilih.
+ekspor fungsi ketuk(t: *Tabel, jendela: bulat, ketukan: bulat): bulat
+    var awal = t.menunggu
+    jika t.jendela != jendela maka
+        awal = 0
+    selesai
+    t.menunggu = 0
+    untuk i dalam 0 .. df.panjang(t.ikatan) lakukan
+        var x = df.ambil(t.ikatan, i)
+        jika x.jendela != jendela maka
+            lanjut
+        selesai
+        jika awal == 0 dan x.awal == ketukan maka
+            t.menunggu = ketukan
+            t.jendela = jendela
+            kembalikan tahan
+        selesai
+        jika awal != 0 dan x.awal == awal dan x.kedua == ketukan maka
+            kembalikan x.butir
+        selesai
+    selesai
+    jika awal != 0 maka
+        kembalikan tahan
+    selesai
+    kembalikan lewat
+selesai

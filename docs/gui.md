@@ -36,6 +36,10 @@ Setelah `gui.tahan_tombol(a, o, benar)` pada `masukan` atau `daftar`, tombol dik
 
 Tombol tersebut tidak lagi menekan tombol bawaan atau menutup jendela. Panah pada `daftar` tetap memindah pilihan dan mengirim `ButirBerubah`. Klik ganda pada `daftar` selalu mengirim `Diaktifkan`.
 
+## Pintasan bertahap
+
+`gui.butir_menu(a, m, "&Buka\tCtrl+K Ctrl+O")` mengirim `MenuDipilih` sesudah kedua ketukan. Ketukan kedua boleh tanpa Ctrl atau Alt (`Ctrl+K O`). Sesudah ketukan pertama, Esc, tombol lain, atau klik tetikus membatalkan. Butir nonaktif tidak mengirim apa pun. Bila ketukan pertama juga pintasan tunggal, pintasan bertahap yang berlaku.
+
 ## Tata, judul, font, kursor
 
 - `gui.tata(a, o, x, y, l, t)` mengatur posisi kontrol; panggil saat `UkuranBerubah`.

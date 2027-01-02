@@ -1,0 +1,105 @@
+# Uji `gui.pintasan` dan pintasan bertahap lewat pompa.
+impor gui.gui sebagai gui
+impor gui.peristiwa sebagai pr
+impor gui.pintasan sebagai pn
+impor gui.windows.lebar sebagai lb
+
+luar "user32.dll"
+    fungsi FindWindowW(kelas: *byte, judul: *byte): bulat
+    fungsi PostMessageW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat32
+    fungsi SetKeyboardState(keadaan: *byte): bulat32
+selesai
+
+uji "pintasan: dua ketukan"
+    var t = pn.baru()
+    tidak_aman
+        pn.tambah(&t, 1, 10, 20, 7)
+        pastikan(pn.ketuk(&t, 1, 20) == pn.lewat, "tanpa awalan")
+        pastikan(pn.ketuk(&t, 2, 10) == pn.lewat, "jendela lain")
+        pastikan(pn.ketuk(&t, 1, 10) == pn.tahan dan pn.ketuk(&t, 1, 20) == 7, "pilih")
+        pastikan(pn.ketuk(&t, 1, 10) == pn.tahan dan pn.ketuk(&t, 1, 27) == pn.tahan, "batal")
+        pastikan(pn.ketuk(&t, 1, 20) == pn.lewat, "sesudah batal")
+        pn.ketuk(&t, 1, 10)
+        pn.batal(&t)
+        pastikan(pn.ketuk(&t, 1, 20) == pn.lewat, "batal tetikus")
+        pn.buang(&t, 7)
+        pastikan(pn.ketuk(&t, 1, 10) == pn.lewat, "dibuang")
+        pn.lepas(&t)
+    selesai
+selesai
+
+# WM_KEYDOWN = 256; `ctrl` mengatur keadaan papan ketik utas ini.
+fungsi tekan(h: bulat, tombol: bulat)
+    tidak_aman
+        PostMessageW(h, 256, tombol, 0)
+    selesai
+selesai
+
+fungsi atur_ctrl(ditekan: boolan)
+    var p = alokasi<byte>(256)
+    var b = irisan(p, 256)
+    untuk i dalam 0 .. 256 lakukan
+        b[i] = byte(0)
+    selesai
+    jika ditekan maka
+        b[17] = byte(128)
+    selesai
+    tidak_aman
+        SetKeyboardState(p)
+    selesai
+    bebaskan(p, 256)
+selesai
+
+# `MenuDipilih` atau `Ditutup` berikutnya: 1 = dari `butir`, 2 = penutupan.
+fungsi berikut(a: gui.Aplikasi, butir: pr.Objek): bulat
+    selama benar lakukan
+        var q = gui.tunggu(a)
+        cocokkan q.jenis_peristiwa
+            kasus pr.JenisPeristiwa.MenuDipilih maka
+                jika bulat(q.sumber) == bulat(butir) maka
+                    kembalikan 1
+                selesai
+                kembalikan 0
+            kasus pr.JenisPeristiwa.Ditutup maka
+                kembalikan 2
+            kasus _ maka
+                lanjut
+        selesai
+    selesai
+selesai
+
+uji "pintasan: menu bertahap lewat pompa"
+    var a = tegas gui.baru()
+    var j = tegas gui.jendela(a, "uji-pintasan", 0, 0, 300, 200)
+    var bar = tegas gui.menu_bar(a, j)
+    var m = tegas gui.menu(a, bar, "Berkas")
+    var buka = tegas gui.butir_menu(a, m, "Buka\tCtrl+K Ctrl+O")
+    var tutup = tegas gui.butir_menu(a, m, "Tutup\tF8 T")
+    var kj = lb.dari_teks("AlurWindow")
+    var nj = lb.dari_teks("uji-pintasan")
+    var h = 0
+    tidak_aman
+        h = FindWindowW(kj.data, nj.data)
+    selesai
+    lb.lepas(nj)
+    lb.lepas(kj)
+    # F8 = 119, T = 84, K = 75, O = 79.
+    atur_ctrl(salah)
+    tekan(h, 119)
+    tekan(h, 84)
+    pastikan(berikut(a, tutup) == 1, "F8 T")
+    atur_ctrl(benar)
+    tekan(h, 75)
+    tekan(h, 79)
+    pastikan(berikut(a, buka) == 1, "Ctrl+K Ctrl+O")
+    # Butir nonaktif tidak mengirim apa pun; peristiwa berikutnya penutupan.
+    gui.izin_atur(a, buka, salah)
+    tekan(h, 75)
+    tekan(h, 79)
+    tidak_aman
+        PostMessageW(h, 16, 0, 0)
+    selesai
+    pastikan(berikut(a, buka) == 2, "nonaktif")
+    atur_ctrl(salah)
+    gui.lepas(a)
+selesai
