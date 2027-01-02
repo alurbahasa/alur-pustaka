@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- `tahan_tombol`: Enter, Esc, dan panah pada `masukan` dan `daftar` menjadi peristiwa; klik ganda `daftar` mengirim `Diaktifkan`.
 - Jendela memakai ikon aplikasi (`[aplikasi] ikon`).
 - Cari dan ganti `editor`: `cari`, `seleksi_ambil`, `seleksi_atur`, `seleksi_ganti`, tipe `Rentang` dan `OpsiCari`.
 - Perintah sunting `editor`: `urungkan`, `ulangi`, `potong`, `salin`, `tempel`, `pilih_semua`, serta status `dapat_urungkan` dan `dapat_ulangi`.

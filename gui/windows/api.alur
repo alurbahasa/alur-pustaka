@@ -122,6 +122,7 @@ ekspor rekaman RekamanKontrol
     lebar: bulat
     tinggi: bulat
     tetap_font: boolan
+    tahan_tombol: boolan
 selesai
 
 # ---- Jendela native ----
@@ -257,6 +258,7 @@ ekspor fungsi buat_anak(
         q.lebar = l
         q.tinggi = t
         q.tetap_font = salah
+        q.tahan_tombol = salah
         pasang_rekaman(h, penunjuk_ke<byte>(q))
         pasang_font(h, r.font)
     selesai

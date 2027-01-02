@@ -8,6 +8,8 @@ impor teks sebagai tk
 
 luar "user32.dll"
     fungsi SendMessageW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat
+    fungsi PostMessageW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat32
+    fungsi GetParent(h: bulat): bulat
 selesai
 
 fungsi sama(a: tk.TeksMilik, b: teks): boolan
@@ -68,5 +70,59 @@ uji "kontrol: butir dan papan status"
     pastikan(p != 0 dan kt.papan_status(k, j, 1) == 0, "satu papan")
     pastikan(kt.papan_status_teks(k, p, 3, "siap") dan tidak kt.papan_status_teks(k, p, 4, "x"), "teks")
     pastikan(kt.papan_status_lebar(k, p, 1, 150) dan tidak kt.papan_status_lebar(k, p, 3, 10), "lebar")
+    jd.lepas(k)
+selesai
+
+# WM_KEYDOWN = 256 lewat pompa; hasilnya peristiwa berikutnya.
+fungsi tekan(k: *d.Keadaan, objek: bulat, tombol: bulat): pr.Peristiwa
+    var h = opsi.buka(d.cari(k, objek)).natif
+    tidak_aman
+        PostMessageW(h, 256, tombol, 0)
+    selesai
+    kembalikan jd.tunggu(k)
+selesai
+
+fungsi kode(p: pr.Peristiwa, objek: bulat): bulat
+    jika bulat(p.sumber) != objek maka
+        kembalikan 0
+    selesai
+    cocokkan p.jenis_peristiwa
+        kasus pr.JenisPeristiwa.Diaktifkan maka
+            kembalikan 1
+        kasus pr.JenisPeristiwa.Dibatalkan maka
+            kembalikan 2
+        kasus pr.JenisPeristiwa.PanahAtas maka
+            kembalikan 3
+        kasus pr.JenisPeristiwa.PanahBawah maka
+            kembalikan 4
+        kasus pr.JenisPeristiwa.Ditutup maka
+            kembalikan 5
+        kasus _ maka
+            kembalikan 0
+    selesai
+selesai
+
+uji "kontrol: tombol ditahan dan klik ganda"
+    var k = opsi.buka(jd.baru())
+    var j = jd.jendela(k, "uji", 0, 0, 400, 300)
+    var m = kt.masukan(k, j, "", 0, 0, 100, 24)
+    var df = kt.daftar(k, j, 0, 30, 100, 80)
+    kt.tahan_tombol(k, m, benar)
+    kt.tahan_tombol(k, df, benar)
+    pastikan(kode(tekan(k, m, 13), m) == 1, "enter masukan")
+    pastikan(kode(tekan(k, m, 27), m) == 2, "esc masukan")
+    pastikan(kode(tekan(k, m, 38), m) == 3, "panah atas")
+    pastikan(kode(tekan(k, m, 40), m) == 4, "panah bawah")
+    pastikan(kode(tekan(k, df, 13), df) == 1, "enter daftar")
+    pastikan(kode(tekan(k, df, 27), df) == 2, "esc daftar")
+    var h = opsi.buka(d.cari(k, df)).natif
+    tidak_aman
+        # WM_COMMAND = 273, LBN_DBLCLK = 2.
+        SendMessageW(GetParent(h), 273, 131072, h)
+    selesai
+    pastikan(kode(jd.tunggu(k), df) == 1, "klik ganda")
+    # Tanpa ditahan, Esc menutup jendela.
+    kt.tahan_tombol(k, m, salah)
+    pastikan(kode(tekan(k, m, 27), j) == 5, "esc bawaan")
     jd.lepas(k)
 selesai

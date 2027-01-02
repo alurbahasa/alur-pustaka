@@ -343,6 +343,10 @@ fungsi perintah(k: *d.Keadaan, h: bulat, w: bulat, l: bulat): boolan
             jika kode == 1 maka
                 antre(k, pr.JenisPeristiwa.ButirBerubah, sumber)
                 kembalikan benar
+                # LBN_DBLCLK = 2.
+            lainnya jika kode == 2 maka
+                antre(k, pr.JenisPeristiwa.Diaktifkan, sumber)
+                kembalikan benar
             selesai
         kasus d.JenisObjek.Kombo maka
             jika kode == 1 maka
@@ -480,7 +484,44 @@ selesai
 
 # ---- Pompa ----
 
-# Akselerator, Tab keluar dari area teks, lalu navigasi dialog.
+# Tombol pada kontrol ber-`tahan_tombol` menjadi peristiwa; `benar` bila ditahan.
+fungsi tombol_ditahan(akar: bulat, h: bulat, tombol: bulat): boolan
+    # VK_RETURN = 13, VK_ESCAPE = 27, VK_UP = 38, VK_DOWN = 40, VK_CONTROL = 17.
+    var jenis_peristiwa = pr.JenisPeristiwa.Diaktifkan
+    var panah = salah
+    jika tombol == 27 maka
+        jenis_peristiwa = pr.JenisPeristiwa.Dibatalkan
+    lainnya jika tombol == 38 maka
+        jenis_peristiwa = pr.JenisPeristiwa.PanahAtas
+        panah = benar
+    lainnya jika tombol == 40 maka
+        jenis_peristiwa = pr.JenisPeristiwa.PanahBawah
+        panah = benar
+    lainnya jika tombol != 13 maka
+        kembalikan salah
+    selesai
+    jika api.ditekan(17) atau tidak api.berekaman(akar) maka
+        kembalikan salah
+    selesai
+    tidak_aman
+        var k = penunjuk_ke<d.Keadaan>(api.rekaman_jendela(akar).keadaan)
+        var sumber = d.handle_dari(k, h, salah)
+        jika sumber == 0 atau tidak d.bergolongan(k, sumber, d.gol_tombol) maka
+            kembalikan salah
+        selesai
+        # Panah pada daftar tetap memindah pilihan.
+        jika panah dan d.bergolongan(k, sumber, d.berbutir) maka
+            kembalikan salah
+        selesai
+        jika tidak api.rekaman_kontrol(h).tahan_tombol maka
+            kembalikan salah
+        selesai
+        antre(k, jenis_peristiwa, sumber)
+    selesai
+    kembalikan benar
+selesai
+
+# Akselerator, tombol yang ditahan, Tab keluar dari area teks, lalu navigasi dialog.
 fungsi diurus_dialog(msg: *Pesan): boolan
     tidak_aman
         var m = irisan(msg, 1)[0]
@@ -497,6 +538,9 @@ fungsi diurus_dialog(msg: *Pesan): boolan
             jika akselerator != 0 dan TranslateAcceleratorW(akar, akselerator, msg) != 0 maka
                 kembalikan benar
             selesai
+        selesai
+        jika m.pesan == 256 dan tombol_ditahan(akar, m.jendela, m.w) maka
+            kembalikan benar
         selesai
         # WM_KEYDOWN = 256, VK_TAB = 9, VK_CONTROL = 17, VK_SHIFT = 16.
         jika m.pesan == 256 dan m.w == 9 dan tidak api.ditekan(17) maka

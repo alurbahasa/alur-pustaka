@@ -22,6 +22,7 @@ ekspor tetap gol_bilah = 512
 ekspor tetap gol_tab = 1024
 ekspor tetap gol_pembagi = 2048
 ekspor tetap gol_editor = 4096
+ekspor tetap gol_tombol = 8192
 
 ekspor jenis JenisObjek
     Jendela
@@ -150,7 +151,7 @@ ekspor fungsi golongan(j: JenisObjek): bulat
         kasus JenisObjek.Tombol maka
             kembalikan berteks
         kasus JenisObjek.Masukan maka
-            kembalikan berteks
+            kembalikan berteks + gol_tombol
         kasus JenisObjek.AreaTeks maka
             kembalikan berteks + gol_area
         kasus JenisObjek.KotakCentang maka
@@ -160,7 +161,7 @@ ekspor fungsi golongan(j: JenisObjek): bulat
         kasus JenisObjek.Grup maka
             kembalikan berteks
         kasus JenisObjek.DaftarButir maka
-            kembalikan berbutir
+            kembalikan berbutir + gol_tombol
         kasus JenisObjek.Kombo maka
             kembalikan berbutir + gol_kombo
         kasus JenisObjek.Menu maka

@@ -24,6 +24,18 @@ ikon = "ikon.ico"
 
 Setelah `gui.tahan_penutupan(a, j, benar)`, tombol tutup hanya mengirim `Ditutup` bersumber `j`. Tutup jendela dengan `gui.hancurkan(a, j)`.
 
+## Tombol dan klik ganda
+
+Setelah `gui.tahan_tombol(a, o, benar)` pada `masukan` atau `daftar`, tombol dikirim sebagai peristiwa bersumber `o`:
+
+| Tombol | Peristiwa |
+| --- | --- |
+| Enter | `Diaktifkan` |
+| Esc | `Dibatalkan` |
+| Panah atas, bawah (hanya `masukan`) | `PanahAtas`, `PanahBawah` |
+
+Tombol tersebut tidak lagi menekan tombol bawaan atau menutup jendela. Panah pada `daftar` tetap memindah pilihan dan mengirim `ButirBerubah`. Klik ganda pada `daftar` selalu mengirim `Diaktifkan`.
+
 ## Tata, judul, font, kursor
 
 - `gui.tata(a, o, x, y, l, t)` mengatur posisi kontrol; panggil saat `UkuranBerubah`.

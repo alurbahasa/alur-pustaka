@@ -78,6 +78,11 @@ ekspor fungsi tahan_penutupan(a: Aplikasi, j: pr.Objek, tahan: boolan)
     jd.tahan_penutupan(a.keadaan, bulat(j), tahan)
 selesai
 
+# `masukan` atau `daftar`: bila `tahan`, Enter, Esc, dan panah menjadi peristiwa.
+ekspor fungsi tahan_tombol(a: Aplikasi, o: pr.Objek, tahan: boolan)
+    kt.tahan_tombol(a.keadaan, bulat(o), tahan)
+selesai
+
 # Jendela atau kontrol; tanpa peristiwa `Ditutup`.
 ekspor fungsi hancurkan(a: Aplikasi, o: pr.Objek)
     jika d.bergolongan(a.keadaan, bulat(o), d.gol_jendela) maka

@@ -285,6 +285,15 @@ ekspor fungsi hancurkan(k: *d.Keadaan, h: bulat)
     d.hapus(k, h)
 selesai
 
+# Bila `tahan`, Enter, Esc, dan panah menjadi peristiwa.
+ekspor fungsi tahan_tombol(k: *d.Keadaan, h: bulat, tahan: boolan)
+    var s = slot(k, h, d.gol_tombol)
+    tidak_aman
+        var q = api.rekaman_kontrol(s.natif)
+        q.tahan_tombol = tahan
+    selesai
+selesai
+
 # ---- Tata, judul, font ----
 
 # Posisi dan ukuran logis kontrol.
