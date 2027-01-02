@@ -61,7 +61,7 @@ Muat saat dibuka: panggil `simpul_beranak(a, s, benar)`. Saat dibuka dan belum b
 
 ## Tema
 
-`gui.tema_atur(a, j, pr.Tema.Gelap)` menggelapkan bilah judul, latar, kontrol dasar, editor, dan pohon; `pr.Tema.Terang` mengembalikannya. Hasil `salah` bila Windows tidak mendukung atau kontras tinggi aktif. Tombol tekan, bilah gulir, bilah alat, tab, papan status, dan menu masih terang. Ganti tema mereset warna editor: panggil `warnai` lagi.
+`gui.tema_atur(a, j, pr.Tema.Gelap)` menggelapkan bilah judul, latar, kontrol dasar, editor, pohon, bilah alat, tab, dan papan status; `pr.Tema.Terang` mengembalikannya. Hasil `salah` bila Windows tidak mendukung atau kontras tinggi aktif. Tombol tekan, bilah gulir, panah gulir tab, dan menu masih terang. Ganti tema mereset warna editor: panggil `warnai` lagi.
 
 ## Tata, judul, font, kursor
 

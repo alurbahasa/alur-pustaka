@@ -1,0 +1,177 @@
+# Gambar gelap yang tidak disediakan OS: tab dan papan status (subkelas), bilah alat (custom draw).
+impor windows.api sebagai api
+impor windows.lebar sebagai lb
+impor windows.tab sebagai tb
+
+tetap prop_lukis = "AlurTemaLukis"
+
+luar "user32.dll"
+    fungsi BeginPaint(h: bulat, isi: *taktanda32): bulat
+    fungsi EndPaint(h: bulat, isi: *taktanda32): bulat32
+    fungsi GetFocus(): bulat
+    fungsi DrawFocusRect(dc: bulat, r: *api.Kotak): bulat32
+selesai
+
+# Pasang pelukis pada tab atau papan status; sekali per kontrol.
+ekspor fungsi pasang(h: bulat)
+    jika api.prop(h, prop_lukis) != 0 maka
+        kembalikan
+    selesai
+    jika tidak api.kelas_sama(h, "SysTabControl32") dan tidak api.kelas_sama(
+        h,
+        "msctls_statusbar32",
+    ) maka
+        kembalikan
+    selesai
+    tidak_aman
+        api.prop_pasang(
+            h,
+            prop_lukis,
+            api.ganti_prosedur(h, bulat_dari_penunjuk(alamat_sistem(prosedur_lukis))),
+        )
+    selesai
+selesai
+
+fungsi tulis(dc: bulat, isi: *byte, r: *api.Kotak, latar: bulat, kuas: bulat, bendera: bulat)
+    api.isi_kotak(dc, r, kuas)
+    api.warna_teks(dc, api.huruf_gelap)
+    api.warna_latar(dc, latar)
+    api.gambar_teks(dc, isi, r, bendera)
+selesai
+
+fungsi lukis_tab(h: bulat, dc: bulat, induk: bulat)
+    var r = alokasi<api.Kotak>(1)
+    var w = lb.penyangga(tb.maks_teks)
+    var jumlah = api.kirim(h, 4868, 0, 0)
+    var pilih = api.kirim(h, 4875, 0, 0)
+    var i = 0
+    selama i < jumlah lakukan
+        tidak_aman
+            # TCM_GETITEMRECT = 4874.
+            api.kirim(h, 4874, i, bulat_dari_penunjuk(penunjuk_ke<byte>(r)))
+            var latar = api.warna_gelap
+            var kuas = api.prop(induk, api.prop_tema)
+            jika i == pilih maka
+                latar = api.isian_gelap
+                kuas = api.prop(induk, api.prop_isian)
+            selesai
+            # DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS.
+            tulis(dc, tb.isi_butir(h, i, w.data), r, latar, kuas, 32805)
+            jika i == pilih dan GetFocus() == h maka
+                DrawFocusRect(dc, r)
+            selesai
+        selesai
+        i = i + 1
+    selesai
+    lb.lepas(w)
+    bebaskan(r, 1)
+selesai
+
+fungsi lukis_papan(h: bulat, dc: bulat, induk: bulat)
+    var r = alokasi<api.Kotak>(1)
+    var jumlah = api.jumlah_tepi(h)
+    var i = 0
+    selama i < jumlah lakukan
+        # SB_GETTEXTLENGTHW = 1036; 16 bit bawah = panjang.
+        var n = api.kirim(h, 1036, i, 0) bit_dan 65535
+        var w = lb.penyangga(n + 1)
+        tidak_aman
+            # SB_GETRECT = 1034, SB_GETTEXTW = 1037.
+            api.kirim(h, 1034, i, bulat_dari_penunjuk(penunjuk_ke<byte>(r)))
+            api.kirim(h, 1037, i, bulat_dari_penunjuk(w.data))
+            r.kiri = r.kiri + 4
+            # DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS.
+            tulis(dc, w.data, r, api.warna_gelap, api.prop(induk, api.prop_tema), 34852)
+        selesai
+        lb.lepas(w)
+        i = i + 1
+    selesai
+    bebaskan(r, 1)
+selesai
+
+# `w` bukan 0: DC pemanggil (WM_PRINTCLIENT atau WM_PAINT ke DC sendiri).
+fungsi lukis(h: bulat, w: bulat, induk: bulat)
+    var isi = alokasi<taktanda32>(18)
+    var dc = w
+    tidak_aman
+        jika w == 0 maka
+            dc = BeginPaint(h, isi)
+        selesai
+    selesai
+    api.isi_klien(h, dc, api.prop(induk, api.prop_tema))
+    # WM_GETFONT = 49.
+    var lama = api.pilih_objek(dc, api.kirim(h, 49, 0, 0))
+    jika api.kelas_sama(h, "SysTabControl32") maka
+        lukis_tab(h, dc, induk)
+    lainnya
+        lukis_papan(h, dc, induk)
+    selesai
+    api.pilih_objek(dc, lama)
+    tidak_aman
+        jika w == 0 maka
+            EndPaint(h, isi)
+        selesai
+    selesai
+    bebaskan(isi, 18)
+selesai
+
+luar fungsi prosedur_lukis(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
+    var pesan = bulat(m)
+    var lama = api.prop(h, prop_lukis)
+    var induk = api.induk_dari(h)
+    tidak_aman
+        # WM_NCDESTROY = 130.
+        jika pesan == 130 maka
+            api.ganti_prosedur(h, lama)
+            api.prop_lepas(h, prop_lukis)
+        lainnya jika api.prop(induk, api.prop_tema) != 0 maka
+            # WM_ERASEBKGND = 20, WM_PAINT = 15, WM_PRINTCLIENT = 792.
+            jika pesan == 20 maka
+                kembalikan 1
+            selesai
+            jika pesan == 15 atau pesan == 792 maka
+                lukis(h, w, induk)
+                kembalikan 0
+            selesai
+        selesai
+        kembalikan api.panggil_prosedur(lama, h, pesan, w, l)
+    selesai
+selesai
+
+# NM_CUSTOMDRAW bilah alat; -1 bila bukan urusan tema. NMTBCUSTOMDRAW 64 bit.
+ekspor fungsi notifikasi(induk: bulat, l: bulat): bulat
+    tidak_aman
+        var awal: *byte = penunjuk_dari_bulat(l)
+        var p = penunjuk_ke<bulat>(awal)
+        var u = penunjuk_ke<taktanda32>(awal)
+        var lebar = irisan(p, 14)
+        var kata = irisan(u, 28)
+        # code = NM_CUSTOMDRAW (-12).
+        jika bulat(kata[4]) != 4294967284 maka
+            kembalikan -1
+        selesai
+        jika tidak api.kelas_sama(lebar[0], "ToolbarWindow32") maka
+            kembalikan -1
+        selesai
+        # CDDS_PREPAINT = 1, CDRF_NOTIFYITEMDRAW = 32.
+        var tahap = bulat(kata[6])
+        jika tahap == 1 maka
+            var kotak: *byte = penunjuk_dari_bulat(l + 40)
+            var r = penunjuk_ke<api.Kotak>(kotak)
+            api.isi_kotak(lebar[4], r, api.prop(induk, api.prop_tema))
+            kembalikan 32
+        selesai
+        # CDDS_ITEMPREPAINT = 65537; CDIS_SELECTED = 1, CDIS_HOT = 64, CDIS_DISABLED = 4.
+        var keadaan = bulat(kata[16])
+        jika tahap != 65537 atau keadaan bit_dan 65 != 0 maka
+            kembalikan 0
+        selesai
+        var warna = api.huruf_gelap
+        jika keadaan bit_dan 4 != 0 maka
+            warna = api.mati_gelap
+        selesai
+        kata[26] = taktanda32(warna)
+        # TBCDRF_USECDCOLORS.
+        kembalikan 8388608
+    selesai
+selesai

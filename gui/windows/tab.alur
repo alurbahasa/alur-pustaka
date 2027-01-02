@@ -16,7 +16,7 @@ rekaman ButirTab
 selesai
 
 # Satuan UTF-16 penyangga teks tab, termasuk NUL.
-tetap maks_teks = 1024
+ekspor tetap maks_teks = 1024
 
 fungsi natif(k: *d.Keadaan, h: bulat): bulat
     kembalikan d.wajib(k, h, d.gol_tab).natif
@@ -109,19 +109,27 @@ ekspor fungsi butir_teks(k: *d.Keadaan, h: bulat, nomor: bulat): tk.TeksMilik
         kembalikan tk.salin_teks("")
     selesai
     var w = lb.penyangga(maks_teks)
+    var hasil = tk.salin_teks("")
+    tidak_aman
+        hasil = lb.ke_teks(isi_butir(natif(k, h), nomor - 1, w.data), salah)
+    selesai
+    lb.lepas(w)
+    kembalikan hasil
+selesai
+
+# Teks butir `i` (mulai 0); `sangga` memuat `maks_teks` satuan.
+ekspor fungsi isi_butir(t: bulat, i: bulat, sangga: *byte): *byte
     var p = alokasi<ButirTab>(1)
-    var sumber = w.data
+    var sumber = sangga
     tidak_aman
         p.topeng = 1
-        p.isi = w.data
+        p.isi = sangga
         p.maks = bulat32(maks_teks)
         # TCM_GETITEMW = 4924; kontrol boleh mengganti penunjuk teks.
-        jika api.kirim(natif(k, h), 4924, nomor - 1, bulat_dari_penunjuk(penunjuk_ke<byte>(p))) != 0 maka
+        jika api.kirim(t, 4924, i, bulat_dari_penunjuk(penunjuk_ke<byte>(p))) != 0 maka
             sumber = p.isi
         selesai
     selesai
-    var hasil = lb.ke_teks(sumber, salah)
     bebaskan(p, 1)
-    lb.lepas(w)
-    kembalikan hasil
+    kembalikan sumber
 selesai

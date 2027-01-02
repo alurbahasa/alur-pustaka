@@ -25,13 +25,10 @@ selesai
 luar "user32.dll"
     fungsi GetDC(h: bulat): bulat
     fungsi ReleaseDC(h: bulat, dc: bulat): bulat32
-    fungsi DrawTextW(dc: bulat, isi: *byte, n: bulat32, r: *api.Kotak, bendera: taktanda32): bulat32
     fungsi InvalidateRect(h: bulat, r: *api.Kotak, hapus: bulat32): bulat32
 selesai
 
 luar "gdi32.dll"
-    fungsi SelectObject(dc: bulat, o: bulat): bulat
-    fungsi SetBkMode(dc: bulat, mode: bulat32): bulat32
     fungsi GetTextExtentPoint32W(dc: bulat, isi: *byte, n: bulat32, ukuran: *bulat32): bulat32
     fungsi GetObjectW(o: bulat, n: bulat32, isi: *byte): bulat32
     fungsi SaveDC(dc: bulat): bulat32
@@ -540,9 +537,9 @@ fungsi atur_margin(h: bulat, font: bulat)
     var tinggi = 0
     tidak_aman
         var dc = GetDC(h)
-        var lama = SelectObject(dc, font)
+        var lama = api.pilih_objek(dc, font)
         GetTextExtentPoint32W(dc, nol.data, 1, u)
-        SelectObject(dc, lama)
+        api.pilih_objek(dc, lama)
         ReleaseDC(h, dc)
         var ukuran = irisan(u, 2)
         lebar = bulat(ukuran[0]) * lebar_nomor
@@ -580,8 +577,8 @@ fungsi gambar_nomor(h: bulat)
         # DC RichEdit tidak terpotong ke klien: batasi agar nomor tetap di margin.
         var simpanan = SaveDC(dc)
         IntersectClipRect(dc, 0, 0, bulat32(margin), klien.bawah)
-        var lama = SelectObject(dc, font)
-        SetBkMode(dc, 1)
+        var lama = api.pilih_objek(dc, font)
+        api.latar_tembus(dc)
         api.warna_teks(dc, pudar)
         # EM_GETFIRSTVISIBLELINE = 206, EM_GETLINECOUNT = 186.
         var i = asli(h, 206, 0, 0)
@@ -602,11 +599,11 @@ fungsi gambar_nomor(h: bulat)
                 bawah: bulat32(atas + tinggi),
             )
             # DT_RIGHT | DT_NOPREFIX = 2050.
-            DrawTextW(dc, angka.data, -1, &r, 2050)
+            api.gambar_teks(dc, angka.data, &r, 2050)
             lb.lepas(angka)
             i = i + 1
         selesai
-        SelectObject(dc, lama)
+        api.pilih_objek(dc, lama)
         RestoreDC(dc, simpanan)
         ReleaseDC(h, dc)
     selesai

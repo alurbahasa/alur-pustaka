@@ -2,13 +2,10 @@
 impor dasar sebagai d
 impor windows.api sebagai api
 impor windows.lebar sebagai lb
+impor windows.tema_lukis sebagai lukis
 
 tetap prop_proc = "AlurTemaProc"
 tetap prop_latar = api.prop_tema
-tetap prop_isian = "AlurTemaIsian"
-
-# Warna BGR.
-tetap warna_latar = 2105376
 
 luar "dwmapi.dll"
     fungsi DwmSetWindowAttribute(h: bulat, atribut: taktanda32, nilai: *bulat32, n: taktanda32): bulat32
@@ -67,6 +64,9 @@ selesai
 # Kotak centang, radio, dan grup bertema mengabaikan warna huruf: gaya klasik saat gelap.
 fungsi terapkan_anak(h: bulat, gelap: boolan)
     api.kirim(h, api.pesan_tema, 0, 0)
+    jika gelap maka
+        lukis.pasang(h)
+    selesai
     jika api.kelas_sama(h, "SysTreeView32") maka
         var latar = -1
         var huruf = -1
@@ -119,10 +119,10 @@ fungsi matikan(h: bulat)
     selesai
     api.ganti_prosedur(h, lama)
     api.hapus_objek(api.prop(h, prop_latar))
-    api.hapus_objek(api.prop(h, prop_isian))
+    api.hapus_objek(api.prop(h, api.prop_isian))
     api.prop_lepas(h, prop_proc)
     api.prop_lepas(h, prop_latar)
-    api.prop_lepas(h, prop_isian)
+    api.prop_lepas(h, api.prop_isian)
 selesai
 
 fungsi padamkan(h: bulat)
@@ -148,8 +148,8 @@ ekspor fungsi tema_atur(k: *d.Keadaan, j: bulat, gelap: boolan): boolan
     selesai
     jika api.prop(h, prop_proc) == 0 maka
         tidak_aman
-            api.prop_pasang(h, prop_latar, CreateSolidBrush(taktanda32(warna_latar)))
-            api.prop_pasang(h, prop_isian, CreateSolidBrush(taktanda32(api.isian_gelap)))
+            api.prop_pasang(h, prop_latar, CreateSolidBrush(taktanda32(api.warna_gelap)))
+            api.prop_pasang(h, api.prop_isian, CreateSolidBrush(taktanda32(api.isian_gelap)))
             api.prop_pasang(
                 h,
                 prop_proc,
@@ -177,16 +177,23 @@ luar fungsi prosedur(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
     tidak_aman
         # WM_CTLCOLOREDIT = 307, WM_CTLCOLORLISTBOX = 308.
         jika pesan == 307 atau pesan == 308 maka
-            kembalikan warnai(h, w, l, api.isian_gelap, prop_isian)
+            kembalikan warnai(h, w, l, api.isian_gelap, api.prop_isian)
         selesai
         # WM_CTLCOLORBTN = 309, WM_CTLCOLORSTATIC = 312.
         jika pesan == 309 atau pesan == 312 maka
-            kembalikan warnai(h, w, l, warna_latar, prop_latar)
+            kembalikan warnai(h, w, l, api.warna_gelap, prop_latar)
         selesai
         # WM_ERASEBKGND = 20.
         jika pesan == 20 maka
             api.isi_klien(h, w, api.prop(h, prop_latar))
             kembalikan 1
+        selesai
+        # WM_NOTIFY = 78.
+        jika pesan == 78 maka
+            var gambar = lukis.notifikasi(h, l)
+            jika gambar >= 0 maka
+                kembalikan gambar
+            selesai
         selesai
         # WM_NCDESTROY = 130.
         jika pesan == 130 maka

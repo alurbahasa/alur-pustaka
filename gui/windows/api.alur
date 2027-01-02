@@ -533,12 +533,44 @@ selesai
 # ---- Tema ----
 
 # Warna BGR gelap; `prop_tema` pada jendela = kuas latar, 0 bila terang.
+ekspor tetap warna_gelap = 2105376
 ekspor tetap isian_gelap = 2960685
+ekspor tetap prop_isian = "AlurTemaIsian"
 ekspor tetap huruf_gelap = 16777215
 ekspor tetap mati_gelap = 8421504
 ekspor tetap prop_tema = "AlurTemaLatar"
 # WM_APP + 1: kontrol menerapkan tema jendela induknya.
 ekspor tetap pesan_tema = 32769
+
+# ---- Gambar teks ----
+
+luar "user32.dll"
+    fungsi DrawTextW(dc: bulat, isi: *byte, n: bulat32, r: *Kotak, bendera: taktanda32): bulat32
+selesai
+
+luar "gdi32.dll"
+    fungsi SelectObject(dc: bulat, o: bulat): bulat
+    fungsi SetBkMode(dc: bulat, mode: bulat32): bulat32
+selesai
+
+# `isi` berakhiran NUL.
+ekspor fungsi gambar_teks(dc: bulat, isi: *byte, r: *Kotak, bendera: bulat)
+    tidak_aman
+        DrawTextW(dc, isi, -1, r, taktanda32(bendera))
+    selesai
+selesai
+
+ekspor fungsi pilih_objek(dc: bulat, o: bulat): bulat
+    tidak_aman
+        kembalikan SelectObject(dc, o)
+    selesai
+selesai
+
+ekspor fungsi latar_tembus(dc: bulat)
+    tidak_aman
+        SetBkMode(dc, 1)
+    selesai
+selesai
 
 ekspor fungsi kelas_sama(h: bulat, nama: teks): boolan
     var harap = lb.dari_teks(nama)
