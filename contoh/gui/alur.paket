@@ -9,3 +9,4 @@ gui = { jalur = "../../gui" }
 
 [aplikasi]
 manifes_windows = "aplikasi.manifest"
+ikon = "ikon.ico"

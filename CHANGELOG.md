@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Jendela memakai ikon aplikasi (`[aplikasi] ikon`).
 - `editor` dan `warnai`: editor kode RichEdit bernomor baris dengan pewarnaan rentang di luar riwayat urungkan.
 - `pembagi` dan `pembagi_posisi`: pembagi panel yang digeser tetikus atau panah.
 - `tab_dokumen` dan `butir_hapus`: tab dokumen; `butir_hapus` berlaku juga untuk daftar dan kombo.

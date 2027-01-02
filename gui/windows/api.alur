@@ -35,6 +35,7 @@ luar "user32.dll"
     fungsi DestroyWindow(h: bulat): bulat32
     fungsi RegisterClassExW(kelas: *KelasJendela): taktanda32
     fungsi LoadCursorW(inst: bulat, nama: bulat): bulat
+    fungsi LoadIconW(inst: bulat, nama: bulat): bulat
     fungsi DefWindowProcW(h: bulat, m: taktanda32, w: bulat, l: bulat): bulat
     fungsi SetFocus(h: bulat): bulat
     fungsi GetWindowLongW(h: bulat, indeks: bulat32): bulat32
@@ -275,7 +276,8 @@ ekspor fungsi daftar_kelas(nama: *byte, proc: *byte, kursor: bulat, latar: bulat
             ekstra_kelas: 0,
             ekstra_jendela: 0,
             inst: inst,
-            ikon: 0,
+            # Ikon grup ID 1 = `[aplikasi] ikon`; 0 = ikon bawaan. Ikon kecil diambil Windows dari grup yang sama.
+            ikon: LoadIconW(inst, 1),
             kursor: LoadCursorW(0, kursor),
             latar: latar,
             menu: 0,

@@ -11,6 +11,15 @@ manifes_windows = "aplikasi.manifest"
 
 Manifes memuat Common Controls v6 dan kesadaran DPI `PerMonitorV2`. Contoh: [aplikasi.manifest](../contoh/gui/aplikasi.manifest).
 
+## Ikon
+
+Jendela dan taskbar memakai ikon aplikasi dari `alur.paket`; tanpa baris ini dipakai ikon bawaan:
+
+```toml
+[aplikasi]
+ikon = "ikon.ico"
+```
+
 ## Menahan penutupan
 
 Setelah `gui.tahan_penutupan(a, j, benar)`, tombol tutup hanya mengirim `Ditutup` bersumber `j`. Tutup jendela dengan `gui.hancurkan(a, j)`.
