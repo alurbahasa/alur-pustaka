@@ -1,5 +1,5 @@
 # Tolok ukur `Dasar` lawan pohon kerja dalam satu sesi; jalankan `siapkan.ps1` dulu.
-param([string]$Kerja = (Join-Path $env:TEMP 'alur-pustaka'), [string]$Dasar = 'main', [switch]$Tulis)
+param([string]$Kerja = (Join-Path $env:TEMP 'alur-pustaka'), [string]$Dasar = 'main', [string]$Rilis = '', [switch]$Tulis)
 $ErrorActionPreference = 'Stop'
 $Kerja = (Resolve-Path $Kerja).Path
 $repo = Split-Path $PSScriptRoot -Parent
@@ -19,15 +19,26 @@ function nilai($baris) {
     }
     $h
 }
-# Mundur > 10%: `ukuran` lawan acuan `Dasar`; waktu dan memori lawan ukuran `Dasar` sesi ini.
+# Mundur: `ukuran` lawan acuan `Dasar` dan rilis; waktu dan memori lawan ukuran `Dasar` sesi ini.
+$ambang = @{ ukuran = 1.0; memori = 1.05; jalan = 1.1; kompilasi = 1.1 }
 function mundur($lama, $baru) {
     $u = nilai $lama
     $b = nilai $baru
     $a = nilai (Get-Content (Join-Path $utama 'uji\tolok\acuan.tsv'))
+    $t = nilai $acuanRilis
     foreach ($k in $b.Keys) {
-        $r = if ($k -like '* ukuran') { $a[$k] } else { $u[$k] }
-        if ($r -and $b[$k] -gt 1.1 * $r) { $k }
+        $metrik = ($k -split ' ')[1]
+        $r = if ($metrik -eq 'ukuran') { $a[$k] } else { $u[$k] }
+        if ($r -and $b[$k] -gt $ambang[$metrik] * $r) { $k }
+        if ($metrik -eq 'ukuran' -and $t[$k] -and $b[$k] -gt $t[$k]) { "$k (rilis $Rilis)" }
     }
+}
+
+if (-not $Rilis) { $Rilis = git -C $repo tag --merged $Dasar --list 'gui/v*' --sort=-v:refname | Select-Object -First 1 }
+$acuanRilis = @()
+if ($Rilis) {
+    $acuanRilis = @(git -C $repo show "${Rilis}:uji/tolok/acuan.tsv")
+    if ($LASTEXITCODE -ne 0) { throw "acuan rilis $Rilis gagal" }
 }
 
 if (Test-Path $utama) { Remove-Item -Recurse -Force $utama }
@@ -49,7 +60,7 @@ if ($turun) {
 }
 $hasil = @("== $Dasar") + $lama + @('== cabang') + $baru
 $hasil
-$pesan = if ($turun) { "mundur lebih dari 10%: $($turun -join ', ')" } else { 'tidak mundur' }
+$pesan = if ($turun) { "mundur melewati ambang: $($turun -join ', ')" } else { 'tidak mundur' }
 $pesan
 if ($env:GITHUB_STEP_SUMMARY) {
     if ($turun) { "::warning::$pesan" }
