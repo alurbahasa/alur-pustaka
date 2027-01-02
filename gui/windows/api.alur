@@ -52,6 +52,7 @@ luar "user32.dll"
         bendera: taktanda32,
     ): bulat32
     fungsi GetParent(h: bulat): bulat
+    fungsi GetClassNameW(h: bulat, isi: *byte, n: bulat32): bulat32
     fungsi IsWindowEnabled(h: bulat): bulat32
     fungsi FillRect(dc: bulat, r: *Kotak, kuas: bulat): bulat32
     fungsi CallWindowProcW(proc: bulat, h: bulat, m: taktanda32, w: bulat, l: bulat): bulat
@@ -527,6 +528,39 @@ ekspor fungsi isi_klien(h: bulat, dc: bulat, kuas: bulat)
     tidak_aman
         isi_kotak(dc, &kotak, kuas)
     selesai
+selesai
+
+# ---- Tema ----
+
+# Warna BGR gelap; `prop_tema` pada jendela = kuas latar, 0 bila terang.
+ekspor tetap isian_gelap = 2960685
+ekspor tetap huruf_gelap = 16777215
+ekspor tetap mati_gelap = 8421504
+ekspor tetap prop_tema = "AlurTemaLatar"
+# WM_APP + 1: kontrol menerapkan tema jendela induknya.
+ekspor tetap pesan_tema = 32769
+
+ekspor fungsi kelas_sama(h: bulat, nama: teks): boolan
+    var harap = lb.dari_teks(nama)
+    var isi = lb.penyangga(64)
+    var sama = salah
+    tidak_aman
+        GetClassNameW(h, isi.data, 64)
+        var a = irisan(penunjuk_ke<taktanda16>(harap.data), 64)
+        var b = irisan(penunjuk_ke<taktanda16>(isi.data), 64)
+        untuk i dalam 0 .. 64 lakukan
+            jika a[i] != b[i] maka
+                hentikan
+            selesai
+            jika a[i] == 0 maka
+                sama = benar
+                hentikan
+            selesai
+        selesai
+    selesai
+    lb.lepas(isi)
+    lb.lepas(harap)
+    kembalikan sama
 selesai
 
 # ---- Bilah ----

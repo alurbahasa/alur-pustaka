@@ -10,7 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
-- `tema_atur`: tema gelap untuk bilah judul, latar, dan kontrol dasar.
+- `tema_atur`: tema gelap untuk bilah judul, latar, kontrol dasar, editor, dan pohon.
 - `bilah_tegak`, `bilah_ikon`, `bilah_lebar`: bilah tegak berikon per DPI dengan petunjuk.
 - `pohon` dan `simpul`: kontrol pohon dengan muat saat dibuka.
 - Pintasan menu bertahap, mis. `Ctrl+K Ctrl+O`.

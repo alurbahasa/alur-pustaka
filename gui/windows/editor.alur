@@ -90,6 +90,9 @@ ekspor fungsi editor(k: *d.Keadaan, j: bulat, x: bulat, y: bulat, l: bulat, t: b
     selesai
     # EM_SETEVENTMASK = 1093, ENM_CHANGE = 1.
     api.kirim(h, 1093, 0, 1)
+    jika api.prop(induk, api.prop_tema) != 0 maka
+        warna_tema(h)
+    selesai
     kembalikan d.daftarkan(k, h, j, d.JenisObjek.Editor)
 selesai
 
@@ -494,6 +497,39 @@ ekspor fungsi warnai(
     kembalikan ok
 selesai
 
+# ---- Tema ----
+
+# Latar dan warna huruf mengikuti tema jendela; warna rentang direset.
+fungsi warna_tema(h: bulat)
+    var gelap = api.prop(api.induk_dari(h), api.prop_tema) != 0
+    var dok = dokumen(h)
+    jika dok == 0 maka
+        kembalikan
+    selesai
+    var f = alokasi<taktanda32>(23)
+    tidak_aman
+        var u = irisan(f, 23)
+        untuk i dalam 0 .. 23 lakukan
+            u[i] = 0
+        selesai
+        u[0] = 92
+        # CFM_COLOR dan CFE_AUTOCOLOR = 0x40000000.
+        u[1] = 1073741824
+        # EM_SETBKGNDCOLOR = 1091: w = 1 memakai warna sistem.
+        jika gelap maka
+            u[5] = taktanda32(api.huruf_gelap)
+            api.kirim(h, 1091, 0, api.isian_gelap)
+        lainnya
+            u[2] = 1073741824
+            api.kirim(h, 1091, 1, 0)
+        selesai
+        # SCF_ALL = 4.
+        format_diam(h, dok, 4, bulat_dari_penunjuk(penunjuk_ke<byte>(f)))
+    selesai
+    bebaskan(f, 23)
+    com_lepas(dok)
+selesai
+
 # ---- Nomor baris ----
 
 # Margin kiri mengikuti lebar angka font.
@@ -534,13 +570,19 @@ fungsi gambar_nomor(h: bulat)
         var dc = GetDC(h)
         var kotak = api.Kotak(kiri: 0, atas: 0, kanan: bulat32(margin), bawah: klien.bawah)
         # COLOR_BTNFACE = 15, COLOR_GRAYTEXT = 17, TRANSPARENT = 1.
-        api.isi_kotak(dc, &kotak, api.kuas_sistem(15))
+        var kuas = api.prop(api.induk_dari(h), api.prop_tema)
+        var pudar = api.mati_gelap
+        jika kuas == 0 maka
+            kuas = api.kuas_sistem(15)
+            pudar = api.warna_sistem(17)
+        selesai
+        api.isi_kotak(dc, &kotak, kuas)
         # DC RichEdit tidak terpotong ke klien: batasi agar nomor tetap di margin.
         var simpanan = SaveDC(dc)
         IntersectClipRect(dc, 0, 0, bulat32(margin), klien.bawah)
         var lama = SelectObject(dc, font)
         SetBkMode(dc, 1)
-        api.warna_teks(dc, api.warna_sistem(17))
+        api.warna_teks(dc, pudar)
         # EM_GETFIRSTVISIBLELINE = 206, EM_GETLINECOUNT = 186.
         var i = asli(h, 206, 0, 0)
         var n = asli(h, 186, 0, 0)
@@ -653,6 +695,10 @@ luar fungsi prosedur(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
                 kembalikan 0
             selesai
         selesai
+        jika pesan == api.pesan_tema maka
+            warna_tema(h)
+            kembalikan 0
+        selesai
         # WM_PASTE = 770.
         jika pesan == 770 maka
             tempel_polos(h)
@@ -667,6 +713,10 @@ luar fungsi prosedur(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
                 hasil = asli(h, pesan, w, l)
             selesai
             atur_margin(h, w)
+            # WM_SETFONT pada isi kosong mengembalikan warna bawaan.
+            jika asli(h, 14, 0, 0) == 0 dan api.prop(api.induk_dari(h), api.prop_tema) != 0 maka
+                warna_tema(h)
+            selesai
             kembalikan hasil
         selesai
         var hasil = asli(h, pesan, w, l)

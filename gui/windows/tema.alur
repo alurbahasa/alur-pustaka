@@ -4,14 +4,11 @@ impor windows.api sebagai api
 impor windows.lebar sebagai lb
 
 tetap prop_proc = "AlurTemaProc"
-tetap prop_latar = "AlurTemaLatar"
+tetap prop_latar = api.prop_tema
 tetap prop_isian = "AlurTemaIsian"
 
 # Warna BGR.
 tetap warna_latar = 2105376
-tetap warna_isian = 2960685
-tetap warna_huruf = 16777215
-tetap warna_mati = 8421504
 
 luar "dwmapi.dll"
     fungsi DwmSetWindowAttribute(h: bulat, atribut: taktanda32, nilai: *bulat32, n: taktanda32): bulat32
@@ -69,6 +66,19 @@ selesai
 
 # Kotak centang, radio, dan grup bertema mengabaikan warna huruf: gaya klasik saat gelap.
 fungsi terapkan_anak(h: bulat, gelap: boolan)
+    api.kirim(h, api.pesan_tema, 0, 0)
+    jika api.kelas_sama(h, "SysTreeView32") maka
+        var latar = -1
+        var huruf = -1
+        jika gelap maka
+            latar = api.isian_gelap
+            huruf = api.huruf_gelap
+        selesai
+        # TVM_SETBKCOLOR = 4381, TVM_SETTEXTCOLOR = 4382; -1 = warna sistem.
+        api.kirim(h, 4381, 0, latar)
+        api.kirim(h, 4382, 0, huruf)
+        kembalikan
+    selesai
     # WM_GETDLGCODE = 135: DLGC_BUTTON = 8192, DLGC_STATIC = 256, tombol tekan = 48.
     var kode = api.kirim(h, 135, 0, 0)
     var centang = kode bit_dan 8192 != 0 dan kode bit_dan 48 == 0
@@ -116,6 +126,10 @@ fungsi matikan(h: bulat)
 selesai
 
 fungsi padamkan(h: bulat)
+    jika api.prop(h, prop_proc) == 0 maka
+        judul_gelap(h, salah)
+        kembalikan
+    selesai
     matikan(h)
     judul_gelap(h, salah)
     terapkan(h, salah)
@@ -135,23 +149,23 @@ ekspor fungsi tema_atur(k: *d.Keadaan, j: bulat, gelap: boolan): boolan
     jika api.prop(h, prop_proc) == 0 maka
         tidak_aman
             api.prop_pasang(h, prop_latar, CreateSolidBrush(taktanda32(warna_latar)))
-            api.prop_pasang(h, prop_isian, CreateSolidBrush(taktanda32(warna_isian)))
+            api.prop_pasang(h, prop_isian, CreateSolidBrush(taktanda32(api.isian_gelap)))
             api.prop_pasang(
                 h,
                 prop_proc,
                 api.ganti_prosedur(h, bulat_dari_penunjuk(alamat_sistem(prosedur))),
             )
         selesai
+        terapkan(h, benar)
     selesai
-    terapkan(h, benar)
     kembalikan benar
 selesai
 
 fungsi warnai(h: bulat, dc: bulat, anak: bulat, latar: bulat, prop_kuas: teks): bulat
     jika api.diaktifkan_os(anak) maka
-        api.warna_teks(dc, warna_huruf)
+        api.warna_teks(dc, api.huruf_gelap)
     lainnya
-        api.warna_teks(dc, warna_mati)
+        api.warna_teks(dc, api.mati_gelap)
     selesai
     api.warna_latar(dc, latar)
     kembalikan api.prop(h, prop_kuas)
@@ -163,7 +177,7 @@ luar fungsi prosedur(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
     tidak_aman
         # WM_CTLCOLOREDIT = 307, WM_CTLCOLORLISTBOX = 308.
         jika pesan == 307 atau pesan == 308 maka
-            kembalikan warnai(h, w, l, warna_isian, prop_isian)
+            kembalikan warnai(h, w, l, api.isian_gelap, prop_isian)
         selesai
         # WM_CTLCOLORBTN = 309, WM_CTLCOLORSTATIC = 312.
         jika pesan == 309 atau pesan == 312 maka
