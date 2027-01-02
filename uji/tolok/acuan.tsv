@@ -1,15 +1,15 @@
-# Alur 0.1.0-rc.5 (EKA)
-# cpu INTEL(R) XEON(R) PLATINUM 8573C
+# Alur 0.1.0-rc.6 (EKA)
+# cpu AMD EPYC 9V45 96-Core Processor
 program	metrik	nilai
-halo	kompilasi	164125
-halo	jalan	6770
-halo	memori	4833280
+halo	kompilasi	116820
+halo	jalan	4732
+halo	memori	4853760
 halo	ukuran	23040
-kontrol	kompilasi	209299
-kontrol	jalan	639817
-kontrol	memori	8097792
+kontrol	kompilasi	134591
+kontrol	jalan	454743
+kontrol	memori	8101888
 kontrol	ukuran	38400
-peristiwa	kompilasi	208591
-peristiwa	jalan	76335
-peristiwa	memori	12587008
+peristiwa	kompilasi	141310
+peristiwa	jalan	57562
+peristiwa	memori	12599296
 peristiwa	ukuran	35840
