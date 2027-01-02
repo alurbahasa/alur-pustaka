@@ -28,7 +28,7 @@ ekspor rekaman Peristiwa
     sumber: Objek
 selesai
 
-# Seleksi teks; baris dan kolom mulai 1, kolom dalam satuan UTF-16.
+# Seleksi teks; baris dan kolom mulai 1, kolom dalam byte UTF-8.
 ekspor rekaman Rentang
     baris: bulat
     kolom: bulat

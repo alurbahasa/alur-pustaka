@@ -67,7 +67,7 @@ Muat saat dibuka: panggil `simpul_beranak(a, s, benar)`. Saat dibuka dan belum b
 
 - `gui.tata(a, o, x, y, l, t)` mengatur posisi kontrol; panggil saat `UkuranBerubah`.
 - `gui.judul_atur(a, j, isi)` mengganti judul jendela.
-- Khusus `area_teks`: `gui.font_tetap`, `gui.kursor_baris`, `gui.kursor_kolom`, `gui.kursor_pindah(a, o, baris, kolom)`. Baris dihitung menurut LF; kolom dalam satuan UTF-16.
+- Khusus `area_teks`: `gui.font_tetap`, `gui.kursor_baris`, `gui.kursor_kolom`, `gui.kursor_pindah(a, o, baris, kolom)`. Baris dihitung menurut LF; kolom dalam byte UTF-8 (sama dengan indeks `teks`), dan posisi di tengah karakter ditolak.
 
 ## Tab dokumen
 
@@ -81,7 +81,7 @@ Muat saat dibuka: panggil `simpul_beranak(a, s, benar)`. Saat dibuka dan belum b
 
 `gui.editor(a, j, x, y, l, t)` membuat editor bernomor baris tanpa bungkus baris. Isi, kursor, dan font memakai `teks_atur`, `teks_ambil`, `kursor_*`, dan `font_tetap`. Perubahan isi mengirim `NilaiBerubah`. Tempel selalu teks polos; seret-lepas tidak didukung. Tab masuk ke isi; `Ctrl+Tab` pindah ke kontrol berikutnya.
 
-`gui.warnai(a, e, baris, kolom, n, 0xRRGGBB)` mewarnai rentang dalam satu baris; hasil `salah` bila di luar isi. Pewarnaan tidak masuk riwayat urungkan dan tidak mengirim `NilaiBerubah`.
+`gui.warnai(a, e, baris, kolom, n, 0xRRGGBB)` mewarnai `n` byte UTF-8 dalam satu baris; hasil `salah` bila di luar isi atau di tengah karakter. Pewarnaan tidak masuk riwayat urungkan dan tidak mengirim `NilaiBerubah`.
 
 ## Perintah sunting
 
@@ -89,7 +89,7 @@ Untuk `editor`: `gui.urungkan`, `gui.ulangi`, `gui.potong`, `gui.salin`, `gui.te
 
 ## Cari dan ganti
 
-Untuk `editor`: `gui.seleksi_ambil` dan `gui.seleksi_atur` memakai `pr.Rentang` (baris dan kolom mulai 1). `gui.cari(a, e, pola, pr.OpsiCari(mundur: salah, peka: salah, melingkar: benar))` mencari dari seleksi, lalu memilih dan menggulir hasilnya; pola tidak boleh melewati baris. `gui.seleksi_ganti` mengganti seleksi sebagai satu langkah urungkan.
+Untuk `editor`: `gui.seleksi_ambil` dan `gui.seleksi_atur` memakai `pr.Rentang` (baris dan kolom mulai 1, kolom dalam byte UTF-8). `gui.cari(a, e, pola, pr.OpsiCari(mundur: salah, peka: salah, melingkar: benar))` mencari dari seleksi, lalu memilih dan menggulir hasilnya; pola tidak boleh melewati baris. `gui.seleksi_ganti` mengganti seleksi sebagai satu langkah urungkan.
 
 ## Butir menu bercentang
 

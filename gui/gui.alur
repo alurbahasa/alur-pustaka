@@ -110,7 +110,7 @@ ekspor fungsi font_tetap(a: Aplikasi, o: pr.Objek): boolan
     kembalikan kt.font_tetap(a.keadaan, bulat(o))
 selesai
 
-# Baris logis dan kolom (satuan UTF-16) mulai 1; area teks atau editor.
+# Baris logis dan kolom (byte UTF-8) mulai 1; area teks atau editor.
 fungsi editor_saja(a: Aplikasi, o: pr.Objek): boolan
     kembalikan d.bergolongan(a.keadaan, bulat(o), d.gol_editor)
 selesai
@@ -270,7 +270,7 @@ ekspor fungsi editor(a: Aplikasi, j: pr.Objek, x: bulat, y: bulat, l: bulat, t: 
     kembalikan jadi(ed.editor(a.keadaan, bulat(j), x, y, l, t))
 selesai
 
-# Mewarnai `n` satuan UTF-16 dalam satu baris editor; `warna` = 0xRRGGBB.
+# Mewarnai `n` byte UTF-8 dalam satu baris editor; `warna` = 0xRRGGBB.
 ekspor fungsi warnai(
     a: Aplikasi,
     e: pr.Objek,

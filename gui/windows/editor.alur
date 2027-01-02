@@ -130,7 +130,32 @@ ekspor fungsi kursor_kolom(k: *d.Keadaan, h: bulat): bulat
     var t = natif(k, h)
     var c = seleksi(t, benar)
     # EM_LINEINDEX = 187.
-    kembalikan c - api.kirim(t, 187, baris_dari(t, c), 0) + 1
+    kembalikan kolom_byte(t, api.kirim(t, 187, baris_dari(t, c), 0), c)
+selesai
+
+# Isi satuan `awal` sampai `akhir` (EM_GETTEXTRANGE = 1099). Dilepas dengan `lb.lepas`.
+fungsi isi_rentang(h: bulat, awal: bulat, akhir: bulat): lb.Lebar
+    var w = lb.penyangga(akhir - awal + 1)
+    # TEXTRANGEW 16 byte: cpMin, cpMax, penunjuk teks (byte 8).
+    var p = alokasi<bulat32>(4)
+    tidak_aman
+        var r = irisan(p, 4)
+        var b = penunjuk_ke<byte>(p)
+        r[0] = bulat32(awal)
+        r[1] = bulat32(akhir)
+        irisan(penunjuk_ke<bulat>(penunjuk_geser<byte>(b, 8)), 1)[0] = bulat_dari_penunjuk(w.data)
+        api.kirim(h, 1099, 0, bulat_dari_penunjuk(b))
+    selesai
+    bebaskan(p, 4)
+    kembalikan w
+selesai
+
+# Kolom (byte UTF-8, mulai 1) posisi `c` pada baris yang mulai di `awal`.
+fungsi kolom_byte(h: bulat, awal: bulat, c: bulat): bulat
+    var w = isi_rentang(h, awal, c)
+    var n = lb.byte_dari_satuan(w, 0, c - awal)
+    lb.lepas(w)
+    kembalikan n + 1
 selesai
 
 # Posisi karakter (baris, kolom) mulai 1; -1 bila di luar isi.
@@ -140,10 +165,14 @@ fungsi titik(h: bulat, baris: bulat, kolom: bulat): bulat
         kembalikan -1
     selesai
     var awal = api.kirim(h, 187, baris - 1, 0)
-    jika kolom > api.kirim(h, 193, awal, 0) + 1 maka
+    var n = api.kirim(h, 193, awal, 0)
+    var w = isi_rentang(h, awal, awal + n)
+    var geser = lb.satuan_dari_byte(w, 0, n, kolom - 1)
+    lb.lepas(w)
+    jika geser < 0 maka
         kembalikan -1
     selesai
-    kembalikan awal + kolom - 1
+    kembalikan awal + geser
 selesai
 
 ekspor fungsi kursor_pindah(k: *d.Keadaan, h: bulat, baris: bulat, kolom: bulat): boolan
@@ -182,9 +211,9 @@ ekspor fungsi seleksi_ambil(k: *d.Keadaan, h: bulat): pr.Rentang
     var b1 = baris_dari(t, s1)
     kembalikan pr.Rentang(
         baris: b0 + 1,
-        kolom: s0 - api.kirim(t, 187, b0, 0) + 1,
+        kolom: kolom_byte(t, api.kirim(t, 187, b0, 0), s0),
         akhir_baris: b1 + 1,
-        akhir_kolom: s1 - api.kirim(t, 187, b1, 0) + 1,
+        akhir_kolom: kolom_byte(t, api.kirim(t, 187, b1, 0), s1),
     )
 selesai
 
@@ -441,7 +470,7 @@ selesai
 
 # ---- Warna ----
 
-# Mewarnai `n` satuan dalam satu baris; `warna` = 0xRRGGBB. Seleksi dan gulir tetap.
+# Mewarnai `n` byte UTF-8 dalam satu baris; `warna` = 0xRRGGBB. Seleksi dan gulir tetap.
 ekspor fungsi warnai(
     k: *d.Keadaan,
     h: bulat,
@@ -452,7 +481,8 @@ ekspor fungsi warnai(
 ): boolan
     var t = natif(k, h)
     var awal = titik(t, baris, kolom)
-    jika awal < 0 atau n < 1 atau titik(t, baris, kolom + n) < 0 atau warna < 0 atau warna > 16777215 maka
+    var akhir = titik(t, baris, kolom + n)
+    jika awal < 0 atau n < 1 atau akhir < 0 atau warna < 0 atau warna > 16777215 maka
         kembalikan salah
     selesai
     var dok = dokumen(t)
@@ -471,7 +501,7 @@ ekspor fungsi warnai(
         # EM_SETSEL = 177.
         api.kirim(t, 11, 0, 0)
         api.kirim(t, 1245, 0, pg)
-        api.kirim(t, 177, awal, awal + n)
+        api.kirim(t, 177, awal, akhir)
         var u = irisan(f, 23)
         u[0] = 92
         # CFM_COLOR; COLORREF = 0x00BBGGRR.

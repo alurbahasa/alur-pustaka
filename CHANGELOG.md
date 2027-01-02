@@ -17,6 +17,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - `tahan_tombol`: Enter, Esc, dan panah pada `masukan` dan `daftar` menjadi peristiwa; klik ganda `daftar` mengirim `Diaktifkan`.
 - Jendela memakai ikon aplikasi (`[aplikasi] ikon`).
 - Cari dan ganti `editor`: `cari`, `seleksi_ambil`, `seleksi_atur`, `seleksi_ganti`, tipe `Rentang` dan `OpsiCari`.
+- Kolom kursor, `Rentang`, dan panjang `warnai` bersatuan byte UTF-8, sama dengan indeks `teks`; posisi di tengah karakter ditolak.
 - Perintah sunting `editor`: `urungkan`, `ulangi`, `potong`, `salin`, `tempel`, `pilih_semua`, serta status `dapat_urungkan` dan `dapat_ulangi`.
 - Dokumen centang butir menu lewat `centang_atur` dan `dicentang`.
 - `editor` dan `warnai`: editor kode RichEdit bernomor baris dengan pewarnaan rentang di luar riwayat urungkan.

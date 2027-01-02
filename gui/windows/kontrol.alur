@@ -338,12 +338,14 @@ selesai
 # ---- Kursor area teks ----
 
 # Memindai isi sampai satuan `batas` atau awal baris `baris` (0 = abaikan); hasil baris logis,
-# awal baris, akhir baris (tanpa CR LF), dan apakah baris ditemukan. Satuan UTF-16.
+# awal baris, akhir baris (tanpa CR LF), apakah baris ditemukan, dan isinya. Satuan UTF-16;
+# `isi` dilepas pemanggil.
 rekaman Posisi
     baris: bulat
     awal: bulat
     akhir: bulat
     ada_baris: boolan
+    isi: lb.Lebar
 selesai
 
 fungsi cari_posisi(h: bulat, batas: bulat, baris: bulat): Posisi
@@ -352,7 +354,7 @@ fungsi cari_posisi(h: bulat, batas: bulat, baris: bulat): Posisi
         n = bulat(GetWindowTextLengthW(h))
     selesai
     var w = lb.penyangga(n + 1)
-    var p = Posisi(baris: 1, awal: 0, akhir: n, ada_baris: salah)
+    var p = Posisi(baris: 1, awal: 0, akhir: n, ada_baris: salah, isi: w)
     tidak_aman
         n = bulat(GetWindowTextW(h, w.data, bulat32(n + 1)))
         p.akhir = n
@@ -374,7 +376,6 @@ fungsi cari_posisi(h: bulat, batas: bulat, baris: bulat): Posisi
         selesai
     selesai
     p.ada_baris = p.baris == baris
-    lb.lepas(w)
     kembalikan p
 selesai
 
@@ -394,13 +395,18 @@ selesai
 
 ekspor fungsi kursor_baris(k: *d.Keadaan, h: bulat): bulat
     var s = slot(k, h, d.gol_area)
-    kembalikan cari_posisi(s.natif, titik_kursor(s.natif), 0).baris
+    var p = cari_posisi(s.natif, titik_kursor(s.natif), 0)
+    lb.lepas(p.isi)
+    kembalikan p.baris
 selesai
 
 ekspor fungsi kursor_kolom(k: *d.Keadaan, h: bulat): bulat
     var s = slot(k, h, d.gol_area)
     var c = titik_kursor(s.natif)
-    kembalikan c - cari_posisi(s.natif, c, 0).awal + 1
+    var p = cari_posisi(s.natif, c, 0)
+    var n = lb.byte_dari_satuan(p.isi, p.awal, c - p.awal)
+    lb.lepas(p.isi)
+    kembalikan n + 1
 selesai
 
 # `salah` bila `baris` atau `kolom` di luar isi; kursor tidak berubah.
@@ -410,10 +416,15 @@ ekspor fungsi kursor_pindah(k: *d.Keadaan, h: bulat, baris: bulat, kolom: bulat)
         kembalikan salah
     selesai
     var p = cari_posisi(s.natif, 0, baris)
-    jika tidak p.ada_baris atau kolom > p.akhir - p.awal + 1 maka
+    var geser = -1
+    jika p.ada_baris maka
+        geser = lb.satuan_dari_byte(p.isi, p.awal, p.akhir - p.awal, kolom - 1)
+    selesai
+    lb.lepas(p.isi)
+    jika geser < 0 maka
         kembalikan salah
     selesai
-    var c = p.awal + kolom - 1
+    var c = p.awal + geser
     # EM_SETSEL = 177, EM_SCROLLCARET = 183.
     api.kirim(s.natif, 177, c, c)
     api.kirim(s.natif, 183, 0, 0)

@@ -44,6 +44,11 @@ uji "kontrak: tata, judul, font tetap, dan kursor"
     pastikan(tidak gui.kursor_pindah(a, area, 4, 1), "baris di luar")
     pastikan(tidak gui.kursor_pindah(a, area, 1, 6), "kolom di luar")
     pastikan(gui.kursor_baris(a, area) == 3, "kursor tetap")
+    pastikan(gui.teks_atur(a, area, "x\naé€😀b"), "teks utf-8")
+    pastikan(gui.kursor_pindah(a, area, 2, 11), "sesudah emoji")
+    pastikan(gui.kursor_kolom(a, area) == 11, "kolom byte")
+    pastikan(tidak gui.kursor_pindah(a, area, 2, 9), "tengah emoji")
+    pastikan(tidak gui.kursor_pindah(a, area, 2, 13), "luar ujung")
     gui.lepas(a)
 selesai
 

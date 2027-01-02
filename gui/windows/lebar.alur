@@ -109,6 +109,65 @@ fungsi dari_byte(pu: *byte, n: bulat): Lebar
     selesai
 selesai
 
+# Satu karakter: jumlah satuan UTF-16 dan byte UTF-8.
+rekaman Karakter
+    satuan: bulat
+    byte_utf8: bulat
+selesai
+
+# Karakter pada satuan `i`; pasangan pengganti tidak melewati `batas`.
+fungsi karakter(u: []taktanda16, i: bulat, batas: bulat): Karakter
+    var c = bulat(u[i])
+    jika c < 128 maka
+        kembalikan Karakter(satuan: 1, byte_utf8: 1)
+    selesai
+    jika c < 2048 maka
+        kembalikan Karakter(satuan: 1, byte_utf8: 2)
+    selesai
+    # Pengganti tunggal menjadi U+FFFD (3 byte).
+    jika c >= 55296 dan c < 56320 dan i + 1 < batas maka
+        var d = bulat(u[i + 1])
+        jika d >= 56320 dan d < 57344 maka
+            kembalikan Karakter(satuan: 2, byte_utf8: 4)
+        selesai
+    selesai
+    kembalikan Karakter(satuan: 1, byte_utf8: 3)
+selesai
+
+# Panjang UTF-8 dari `n` satuan mulai satuan `awal`.
+ekspor fungsi byte_dari_satuan(w: Lebar, awal: bulat, n: bulat): bulat
+    var hasil = 0
+    tidak_aman
+        var u = irisan(penunjuk_ke<taktanda16>(w.data), w.ukuran / 2)
+        var i = awal
+        selama i < awal + n lakukan
+            var k = karakter(u, i, awal + n)
+            i = i + k.satuan
+            hasil = hasil + k.byte_utf8
+        selesai
+    selesai
+    kembalikan hasil
+selesai
+
+# Jumlah satuan untuk `n_byte` byte UTF-8 pertama baris `n` satuan mulai `awal`;
+# -1 bila di luar baris atau di tengah karakter.
+ekspor fungsi satuan_dari_byte(w: Lebar, awal: bulat, n: bulat, n_byte: bulat): bulat
+    var i = awal
+    var sisa = n_byte
+    tidak_aman
+        var u = irisan(penunjuk_ke<taktanda16>(w.data), w.ukuran / 2)
+        selama sisa > 0 dan i < awal + n lakukan
+            var k = karakter(u, i, awal + n)
+            i = i + k.satuan
+            sisa = sisa - k.byte_utf8
+        selesai
+    selesai
+    jika sisa != 0 maka
+        kembalikan -1
+    selesai
+    kembalikan i - awal
+selesai
+
 # UTF-16 berakhiran NUL menjadi UTF-8; `lf` mengubah CRLF menjadi LF.
 ekspor fungsi ke_teks(w: *byte, lf: boolan): tk.TeksMilik
     tidak_aman
