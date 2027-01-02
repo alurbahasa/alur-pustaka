@@ -42,7 +42,11 @@ Setelah `gui.tahan_penutupan(a, j, benar)`, tombol tutup hanya mengirim `Ditutup
 
 `gui.editor(a, j, x, y, l, t)` membuat editor bernomor baris tanpa bungkus baris. Isi, kursor, dan font memakai `teks_atur`, `teks_ambil`, `kursor_*`, dan `font_tetap`. Perubahan isi mengirim `NilaiBerubah`. Tempel selalu teks polos; seret-lepas tidak didukung. Tab masuk ke isi; `Ctrl+Tab` pindah ke kontrol berikutnya.
 
-`gui.warnai(a, e, baris, kolom, n, 0xRRGGBB)` mewarnai rentang dalam satu baris; hasil `salah` bila di luar isi. Pewarnaan ikut riwayat urungkan.
+`gui.warnai(a, e, baris, kolom, n, 0xRRGGBB)` mewarnai rentang dalam satu baris; hasil `salah` bila di luar isi. Pewarnaan tidak masuk riwayat urungkan dan tidak mengirim `NilaiBerubah`.
+
+## Butir menu bercentang
+
+`gui.centang_atur(a, butir, benar)` memberi tanda centang pada butir menu; `gui.dicentang(a, butir)` membacanya. Klik hanya mengirim `MenuDipilih`; aplikasi yang mengubah centang.
 
 ## Bilah alat
 
