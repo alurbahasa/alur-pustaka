@@ -162,7 +162,7 @@ uji "tema: bilah, tab, papan status"
 selesai
 
 # Kirim NM_CUSTOMDRAW (CDDS_PREPAINT) tombol 100 x 30 ke jendela; `benar` bila digambar penuh
-# berlatar `latar`. `alur uji` tanpa manifes, jadi tombol OS tidak mengirimnya sendiri.
+# berlatar `latar`. Dipakai untuk keadaan ditekan, tersorot, mati, dan fokus.
 fungsi gambar_tombol(h: bulat, tombol: bulat, keadaan: bulat, latar: bulat): boolan
     var p = alokasi<bulat>(10)
     var benar_semua = salah
@@ -222,6 +222,7 @@ uji "tema: tombol, kombo, pembagi"
         pastikan(gambar_tombol(h, ht, 64, 4013373) == gelap, "tombol tersorot")
         pastikan(gambar_tombol(h, ht, 4, 2960685) == gelap, "tombol mati")
         pastikan(gambar_tombol(h, ht, 528, 2960685) == gelap, "tombol berfokus")
+        pastikan((piksel(ht, 4, 4) == 2960685) == gelap, "tombol OS gelap")
         pastikan((piksel(hk, 2, 2) == 2960685) == gelap, "kombo gelap")
         pastikan((piksel(hp, 2, 2) == 2960685) == gelap, "pembagi gelap")
         # WM_CTLCOLORLISTBOX = 308 dari daftar turun diteruskan kombo ke jendela.
