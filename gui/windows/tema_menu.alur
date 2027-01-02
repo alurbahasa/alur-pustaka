@@ -1,0 +1,419 @@
+# Menu gelap: butir digambar sendiri; data butir diawali MSAAMENUINFO agar pembaca layar tetap membaca teks.
+impor windows.api sebagai api
+impor windows.lebar sebagai lb
+
+# MSAA_MENU_SIG = 0xAA0DF00D.
+tetap tanda_msaa = 2853040141
+# Satuan taktanda32 sebelum teks: tanda, cch, penunjuk teks (2), golongan, letak tab.
+tetap kepala = 6
+tetap gol_bar = 1
+tetap gol_submenu = 2
+tetap gol_pemisah = 4
+
+# MENUITEMINFOW.
+rekaman InfoButir
+    ukuran: taktanda32
+    topeng: taktanda32
+    tipe: taktanda32
+    keadaan: taktanda32
+    id: taktanda32
+    sub: bulat
+    centang: bulat
+    kosong_centang: bulat
+    data: bulat
+    isi: *byte
+    cch: taktanda32
+    peta: bulat
+selesai
+
+# MENUINFO.
+rekaman InfoMenu
+    ukuran: taktanda32
+    topeng: taktanda32
+    gaya: taktanda32
+    maks: taktanda32
+    latar: bulat
+    konteks: bulat
+    data: bulat
+selesai
+
+luar "user32.dll"
+    fungsi GetMenuItemCount(menu: bulat): bulat32
+    fungsi GetMenuItemInfoW(menu: bulat, i: taktanda32, posisi: bulat32, isi: *byte): bulat32
+    fungsi SetMenuItemInfoW(menu: bulat, i: taktanda32, posisi: bulat32, isi: *byte): bulat32
+    fungsi SetMenuInfo(menu: bulat, isi: *byte): bulat32
+    fungsi GetDC(h: bulat): bulat
+    fungsi ReleaseDC(h: bulat, dc: bulat): bulat32
+    fungsi CharLowerW(c: bulat): bulat
+selesai
+
+luar "gdi32.dll"
+    fungsi ExcludeClipRect(dc: bulat, kiri: bulat32, atas: bulat32, kanan: bulat32, bawah: bulat32): bulat32
+selesai
+
+# Butir posisi `i`; `isi` 0 hanya mengukur panjang teks.
+fungsi baca(menu: bulat, i: bulat, p: *InfoButir, isi: bulat, cch: bulat): boolan
+    tidak_aman
+        p.ukuran = 80
+        # MIIM_SUBMENU = 4, MIIM_DATA = 32, MIIM_STRING = 64, MIIM_FTYPE = 256, MIIM_STATE = 1.
+        p.topeng = 357
+        p.isi = penunjuk_dari_bulat(isi)
+        p.cch = taktanda32(cch)
+        p.data = 0
+        kembalikan GetMenuItemInfoW(menu, taktanda32(i), 1, penunjuk_ke<byte>(p)) != 0
+    selesai
+selesai
+
+fungsi latar_menu(menu: bulat, kuas: bulat)
+    var p = alokasi<InfoMenu>(1)
+    tidak_aman
+        p.ukuran = 40
+        # MIM_BACKGROUND = 2.
+        p.topeng = 2
+        p.gaya = 0
+        p.maks = 0
+        p.latar = kuas
+        p.konteks = 0
+        p.data = 0
+        SetMenuInfo(menu, penunjuk_ke<byte>(p))
+    selesai
+    bebaskan(p, 1)
+selesai
+
+fungsi satuan(cch: bulat): bulat
+    kembalikan kepala + (cch + 2) / 2
+selesai
+
+# Jadikan butir `i` owner draw; data dilepas `pulihkan`.
+fungsi ambil_alih(menu: bulat, i: bulat, p: *InfoButir, bar: boolan)
+    tidak_aman
+        # MFT_OWNERDRAW = 256, MFT_SEPARATOR = 2048.
+        jika bulat(p.tipe) bit_dan 256 != 0 maka
+            kembalikan
+        selesai
+        var cch = bulat(p.cch)
+        var golongan = 0
+        jika bar maka
+            golongan = gol_bar
+        lainnya jika p.sub != 0 maka
+            golongan = gol_submenu
+        selesai
+        jika bulat(p.tipe) bit_dan 2048 != 0 maka
+            golongan = gol_pemisah
+            cch = 0
+        selesai
+        var blok = alokasi<taktanda32>(satuan(cch))
+        var u = irisan(blok, satuan(cch))
+        var dasar = bulat_dari_penunjuk(penunjuk_ke<byte>(blok))
+        var teks_di = dasar + 4 * kepala
+        jika cch > 0 maka
+            baca(menu, i, p, teks_di, cch + 1)
+        selesai
+        u[0] = taktanda32(tanda_msaa)
+        u[1] = taktanda32(cch)
+        var q = irisan(penunjuk_ke<bulat>(blok), 2)
+        q[1] = teks_di
+        u[4] = taktanda32(golongan)
+        u[5] = 0
+        var awal: *byte = penunjuk_dari_bulat(teks_di)
+        var h = irisan(penunjuk_ke<taktanda16>(awal), cch + 1)
+        untuk n dalam 0 .. cch lakukan
+            # Tab memisahkan label dan pintasan.
+            jika bulat(h[n]) == 9 maka
+                u[5] = taktanda32(n)
+            selesai
+        selesai
+        # MIIM_DATA = 32, MIIM_FTYPE = 256.
+        p.topeng = 288
+        p.tipe = taktanda32(bulat(p.tipe) bit_atau 256)
+        p.data = dasar
+        SetMenuItemInfoW(menu, taktanda32(i), 1, penunjuk_ke<byte>(p))
+    selesai
+selesai
+
+fungsi pasang_di(menu: bulat, bar: boolan, kuas: bulat)
+    latar_menu(menu, kuas)
+    var p = alokasi<InfoButir>(1)
+    var n = 0
+    tidak_aman
+        n = bulat(GetMenuItemCount(menu))
+    selesai
+    var i = 0
+    selama i < n lakukan
+        tidak_aman
+            jika baca(menu, i, p, 0, 0) maka
+                var sub = p.sub
+                ambil_alih(menu, i, p, bar)
+                jika sub != 0 maka
+                    pasang_di(sub, salah, kuas)
+                selesai
+            selesai
+        selesai
+        i = i + 1
+    selesai
+    bebaskan(p, 1)
+selesai
+
+# Idempoten: dipanggil lagi setiap ada butir baru.
+ekspor fungsi pasang(h: bulat)
+    var menu = api.menu_jendela(h)
+    jika menu != 0 maka
+        pasang_di(menu, benar, api.prop(h, api.prop_tema))
+    selesai
+selesai
+
+fungsi pulihkan_di(menu: bulat)
+    latar_menu(menu, 0)
+    var p = alokasi<InfoButir>(1)
+    var n = 0
+    tidak_aman
+        n = bulat(GetMenuItemCount(menu))
+    selesai
+    var i = 0
+    selama i < n lakukan
+        tidak_aman
+            jika baca(menu, i, p, 0, 0) maka
+                var sub = p.sub
+                var data = p.data
+                jika bulat(p.tipe) bit_dan 256 != 0 dan data != 0 maka
+                    var awal: *byte = penunjuk_dari_bulat(data)
+                    var blok = penunjuk_ke<taktanda32>(awal)
+                    var u = irisan(blok, kepala)
+                    var cch = bulat(u[1])
+                    var golongan = bulat(u[4])
+                    # MIIM_DATA | MIIM_FTYPE, ditambah MIIM_STRING = 64.
+                    p.topeng = 288
+                    p.tipe = taktanda32(bulat(p.tipe) - 256)
+                    p.data = 0
+                    jika golongan != gol_pemisah maka
+                        p.topeng = 352
+                        p.isi = penunjuk_dari_bulat(data + 4 * kepala)
+                    selesai
+                    SetMenuItemInfoW(menu, taktanda32(i), 1, penunjuk_ke<byte>(p))
+                    bebaskan(blok, satuan(cch))
+                selesai
+                jika sub != 0 maka
+                    pulihkan_di(sub)
+                selesai
+            selesai
+        selesai
+        i = i + 1
+    selesai
+    bebaskan(p, 1)
+selesai
+
+ekspor fungsi pulihkan(h: bulat)
+    var menu = api.menu_jendela(h)
+    jika menu != 0 maka
+        pulihkan_di(menu)
+    selesai
+selesai
+
+# Lebar teks berakhiran NUL dalam piksel; DT_SINGLELINE | DT_CALCRECT.
+fungsi lebar_teks(dc: bulat, isi: bulat, r: *api.Kotak): bulat
+    tidak_aman
+        r.kiri = 0
+        r.atas = 0
+        r.kanan = 0
+        r.bawah = 0
+        var s: *byte = penunjuk_dari_bulat(isi)
+        api.gambar_teks(dc, s, r, 1056)
+        kembalikan bulat(r.kanan)
+    selesai
+selesai
+
+# WM_MEASUREITEM; `salah` bila bukan butir menu. MEASUREITEMSTRUCT 64 bit.
+ekspor fungsi ukur(h: bulat, l: bulat): boolan
+    var rj = api.rekaman_jendela(h)
+    var r = alokasi<api.Kotak>(1)
+    var urus = salah
+    tidak_aman
+        var awal: *byte = penunjuk_dari_bulat(l)
+        var u = irisan(penunjuk_ke<taktanda32>(awal), 8)
+        var q = irisan(penunjuk_ke<bulat>(awal), 4)
+        # ODT_MENU = 1.
+        jika bulat(u[0]) == 1 dan q[3] != 0 maka
+            urus = benar
+            var data: *byte = penunjuk_dari_bulat(q[3])
+            var d = irisan(penunjuk_ke<taktanda32>(data), kepala)
+            var golongan = bulat(d[4])
+            var dpi = rj.dpi
+            var teks_di = q[3] + 4 * kepala
+            var lebar = 0
+            var tinggi = bulat(api.piksel(24, dpi))
+            jika golongan == gol_pemisah maka
+                tinggi = bulat(api.piksel(7, dpi))
+            lainnya
+                var dc = GetDC(h)
+                var lama = api.pilih_objek(dc, rj.font)
+                lebar = lebar_teks(dc, teks_di, r)
+                api.pilih_objek(dc, lama)
+                ReleaseDC(h, dc)
+                jika golongan == gol_bar maka
+                    lebar = lebar + bulat(api.piksel(4, dpi))
+                lainnya
+                    # Kolom centang, jarak pintasan, dan panah submenu.
+                    lebar = lebar + bulat(api.piksel(64, dpi))
+                selesai
+            selesai
+            u[3] = taktanda32(lebar)
+            u[4] = taktanda32(tinggi)
+        selesai
+    selesai
+    bebaskan(r, 1)
+    kembalikan urus
+selesai
+
+# WM_DRAWITEM; `salah` bila bukan butir menu. DRAWITEMSTRUCT 64 bit.
+ekspor fungsi lukis(h: bulat, l: bulat): boolan
+    var rj = api.rekaman_jendela(h)
+    var urus = salah
+    var r = alokasi<api.Kotak>(1)
+    var tanda_centang = lb.dari_teks("✓")
+    var tanda_panah = lb.dari_teks("›")
+    tidak_aman
+        var awal: *byte = penunjuk_dari_bulat(l)
+        var u = irisan(penunjuk_ke<taktanda32>(awal), 16)
+        var q = irisan(penunjuk_ke<bulat>(awal), 8)
+        jika bulat(u[0]) == 1 dan q[7] != 0 maka
+            urus = benar
+            var data: *byte = penunjuk_dari_bulat(q[7])
+            var d = irisan(penunjuk_ke<taktanda32>(data), kepala)
+            var golongan = bulat(d[4])
+            var tab = bulat(d[5])
+            var cch = bulat(d[1])
+            var teks_di = q[7] + 4 * kepala
+            var dpi = rj.dpi
+            var dc = q[4]
+            var kotak: *byte = penunjuk_dari_bulat(l + 40)
+            var asli = penunjuk_ke<api.Kotak>(kotak)
+            r.kiri = asli.kiri
+            r.atas = asli.atas
+            r.kanan = asli.kanan
+            r.bawah = asli.bawah
+            # ODS_SELECTED = 1, ODS_GRAYED = 2, ODS_DISABLED = 4, ODS_CHECKED = 8,
+            # ODS_HOTLIGHT = 64, ODS_NOACCEL = 256.
+            var keadaan = bulat(u[4])
+            var latar = api.prop(h, api.prop_tema)
+            jika keadaan bit_dan 65 != 0 dan keadaan bit_dan 6 == 0 maka
+                latar = api.prop(h, api.prop_isian)
+            selesai
+            api.isi_kotak(dc, r, latar)
+            var warna = api.huruf_gelap
+            jika keadaan bit_dan 6 != 0 maka
+                warna = api.mati_gelap
+            selesai
+            api.warna_teks(dc, warna)
+            api.latar_tembus(dc)
+            var lama = api.pilih_objek(dc, rj.font)
+            # DT_VCENTER | DT_SINGLELINE = 36; DT_CENTER = 1; DT_RIGHT = 2; DT_HIDEPREFIX = 1048576.
+            var bendera = 36
+            jika keadaan bit_dan 256 != 0 maka
+                bendera = bendera bit_atau 1048576
+            selesai
+            var s: *byte = penunjuk_dari_bulat(teks_di)
+            jika golongan == gol_pemisah maka
+                var tengah = (bulat(r.atas) + bulat(r.bawah)) / 2
+                r.atas = bulat32(tengah)
+                r.bawah = bulat32(tengah + 1)
+                api.isi_kotak(dc, r, api.prop(h, api.prop_isian))
+            lainnya jika golongan == gol_bar maka
+                api.gambar_teks(dc, s, r, bendera bit_atau 1)
+            lainnya
+                var kolom = bulat(api.piksel(24, dpi))
+                var kiri = bulat(r.kiri)
+                var kanan = bulat(r.kanan)
+                jika keadaan bit_dan 8 != 0 maka
+                    r.kanan = bulat32(kiri + kolom)
+                    api.gambar_teks(dc, tanda_centang.data, r, 37)
+                selesai
+                r.kiri = bulat32(kiri + kolom)
+                r.kanan = bulat32(kanan - bulat(api.piksel(20, dpi)))
+                var huruf = irisan(penunjuk_ke<taktanda16>(s), cch + 1)
+                jika tab > 0 maka
+                    huruf[tab] = taktanda16(0)
+                    var sisa: *byte = penunjuk_dari_bulat(teks_di + 2 * (tab + 1))
+                    api.gambar_teks(dc, sisa, r, bendera bit_atau 2)
+                selesai
+                api.gambar_teks(dc, s, r, bendera)
+                jika tab > 0 maka
+                    huruf[tab] = taktanda16(9)
+                selesai
+                jika golongan == gol_submenu maka
+                    r.kiri = r.kanan
+                    r.kanan = bulat32(kanan)
+                    api.gambar_teks(dc, tanda_panah.data, r, 37)
+                    # Cegah OS menggambar panah gelap di atasnya.
+                    ExcludeClipRect(dc, asli.kiri, asli.atas, asli.kanan, asli.bawah)
+                selesai
+            selesai
+            api.pilih_objek(dc, lama)
+        selesai
+    selesai
+    lb.lepas(tanda_panah)
+    lb.lepas(tanda_centang)
+    bebaskan(r, 1)
+    kembalikan urus
+selesai
+
+# WM_MENUCHAR untuk mnemonik; 0 bila tidak ada yang cocok.
+ekspor fungsi mnemonik(w: bulat, menu: bulat): bulat
+    var p = alokasi<InfoButir>(1)
+    var pertama = -1
+    var sesudah = -1
+    var jumlah = 0
+    var sorot = -1
+    tidak_aman
+        var cari = CharLowerW(w bit_dan 65535)
+        var n = bulat(GetMenuItemCount(menu))
+        untuk i dalam 0 .. n lakukan
+            jika baca(menu, i, p, 0, 0) maka
+                # MFS_HILITE = 128.
+                jika bulat(p.keadaan) bit_dan 128 != 0 maka
+                    sorot = i
+                selesai
+                jika bulat(p.tipe) bit_dan 256 != 0 dan p.data != 0 maka
+                    var data: *byte = penunjuk_dari_bulat(p.data)
+                    var d = irisan(penunjuk_ke<taktanda32>(data), kepala)
+                    var cch = bulat(d[1])
+                    var isi: *byte = penunjuk_dari_bulat(p.data + 4 * kepala)
+                    var h = irisan(penunjuk_ke<taktanda16>(isi), cch + 1)
+                    var k = 0
+                    selama k < cch - 1 lakukan
+                        jika bulat(h[k]) == 38 maka
+                            # "&&" = huruf & biasa.
+                            jika bulat(h[k + 1]) != 38 maka
+                                jika CharLowerW(bulat(h[k + 1])) == cari maka
+                                    jumlah = jumlah + 1
+                                    jika pertama < 0 maka
+                                        pertama = i
+                                    selesai
+                                    jika sorot >= 0 dan sorot < i dan sesudah < 0 maka
+                                        sesudah = i
+                                    selesai
+                                selesai
+                                k = cch
+                            lainnya
+                                k = k + 2
+                            selesai
+                        lainnya
+                            k = k + 1
+                        selesai
+                    selesai
+                selesai
+            selesai
+        selesai
+    selesai
+    bebaskan(p, 1)
+    jika jumlah == 0 maka
+        kembalikan 0
+    selesai
+    # MNC_EXECUTE = 2, MNC_SELECT = 3.
+    jika jumlah == 1 maka
+        kembalikan 2 * 65536 + pertama
+    selesai
+    jika sesudah < 0 maka
+        sesudah = pertama
+    selesai
+    kembalikan 3 * 65536 + sesudah
+selesai

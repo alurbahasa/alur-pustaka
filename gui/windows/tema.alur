@@ -3,6 +3,7 @@ impor dasar sebagai d
 impor windows.api sebagai api
 impor windows.lebar sebagai lb
 impor windows.tema_lukis sebagai lukis
+impor windows.tema_menu sebagai tmenu
 
 tetap prop_proc = "AlurTemaProc"
 tetap prop_latar = api.prop_tema
@@ -101,6 +102,10 @@ fungsi terapkan_anak(h: bulat, gelap: boolan)
 selesai
 
 fungsi terapkan(h: bulat, gelap: boolan)
+    jika gelap maka
+        tmenu.pasang(h)
+        api.gambar_menu(h)
+    selesai
     var c = api.tetangga(h, api.anak)
     selama c != 0 lakukan
         terapkan_anak(c, gelap)
@@ -117,6 +122,7 @@ fungsi matikan(h: bulat)
     jika lama == 0 maka
         kembalikan
     selesai
+    tmenu.pulihkan(h)
     api.ganti_prosedur(h, lama)
     api.hapus_objek(api.prop(h, prop_latar))
     api.hapus_objek(api.prop(h, api.prop_isian))
@@ -131,6 +137,7 @@ fungsi padamkan(h: bulat)
         kembalikan
     selesai
     matikan(h)
+    api.gambar_menu(h)
     judul_gelap(h, salah)
     terapkan(h, salah)
 selesai
@@ -194,6 +201,28 @@ luar fungsi prosedur(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
             jika gambar >= 0 maka
                 kembalikan gambar
             selesai
+        selesai
+        # WM_MEASUREITEM = 44, WM_DRAWITEM = 43, WM_MENUCHAR = 288.
+        jika pesan == 44 dan tmenu.ukur(h, l) maka
+            kembalikan 1
+        selesai
+        jika pesan == 43 dan tmenu.lukis(h, l) maka
+            kembalikan 1
+        selesai
+        jika pesan == 288 maka
+            var pilih = tmenu.mnemonik(w, l)
+            jika pilih != 0 maka
+                kembalikan pilih
+            selesai
+        selesai
+        # Butir menu baru.
+        jika pesan == api.pesan_tema maka
+            tmenu.pasang(h)
+            kembalikan 0
+        selesai
+        # WM_DESTROY = 2: menu masih ada.
+        jika pesan == 2 maka
+            tmenu.pulihkan(h)
         selesai
         # WM_NCDESTROY = 130.
         jika pesan == 130 maka

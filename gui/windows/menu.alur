@@ -17,7 +17,6 @@ luar "user32.dll"
     fungsi CreatePopupMenu(): bulat
     fungsi SetMenu(h: bulat, menu: bulat): bulat32
     fungsi DestroyMenu(menu: bulat): bulat32
-    fungsi DrawMenuBar(h: bulat): bulat32
     fungsi AppendMenuW(menu: bulat, bendera: taktanda32, id: bulat, isi: *byte): bulat32
     fungsi EnableMenuItem(menu: bulat, id: taktanda32, bendera: taktanda32): bulat32
     fungsi CheckMenuItem(menu: bulat, id: taktanda32, bendera: taktanda32): bulat32
@@ -34,9 +33,9 @@ fungsi slot_butir(k: *d.Keadaan, h: bulat): d.Slot
 selesai
 
 fungsi gambar(h: bulat)
-    tidak_aman
-        DrawMenuBar(h)
-    selesai
+    # Tema gelap mengambil alih butir baru.
+    api.kirim(h, api.pesan_tema, 0, 0)
+    api.gambar_menu(h)
 selesai
 
 # Satu bar per jendela; 0 bila sudah ada atau gagal.

@@ -19,6 +19,15 @@ luar "gdi32.dll"
     fungsi GetPixel(dc: bulat, x: bulat32, y: bulat32): taktanda32
     fungsi DeleteObject(o: bulat): bulat32
     fungsi DeleteDC(dc: bulat): bulat32
+    fungsi SelectClipRgn(dc: bulat, wilayah: bulat): bulat32
+selesai
+
+luar "user32.dll"
+    fungsi GetMenu(h: bulat): bulat
+    fungsi GetSubMenu(menu: bulat, i: bulat32): bulat
+    fungsi GetMenuState(menu: bulat, i: taktanda32, bendera: taktanda32): taktanda32
+    fungsi GetMenuItemInfoW(menu: bulat, i: taktanda32, posisi: bulat32, isi: *bulat): bulat32
+    fungsi GetMenuStringW(menu: bulat, i: taktanda32, isi: *byte, n: bulat32, bendera: taktanda32): bulat32
 selesai
 
 # Warna huruf seluruh isi editor; EM_GETCHARFORMAT = 1082, SCF_SELECTION = 1.
@@ -149,5 +158,113 @@ uji "tema: bilah, tab, papan status"
     lb.lepas(kb)
     lb.lepas(nj)
     lb.lepas(kj)
+    gui.lepas(a)
+selesai
+
+uji "tema: menu"
+    var a = tegas gui.baru()
+    var j = tegas gui.jendela(a, "uji-tema-menu", 0, 0, 400, 300)
+    var bar = tegas gui.menu_bar(a, j)
+    var berkas = tegas gui.menu(a, bar, "&Berkas")
+    tegas gui.butir_menu(a, berkas, "&Buka\tCtrl+O")
+    var gelap = gui.tema_atur(a, j, pr.Tema.Gelap)
+    tegas gui.butir_menu(a, berkas, "&Simpan")
+    var kj = lb.dari_teks("AlurWindow")
+    var nj = lb.dari_teks("uji-tema-menu")
+    var w = lb.penyangga(64)
+    tidak_aman
+        var h = FindWindowW(kj.data, nj.data)
+        var m = GetMenu(h)
+        var turun = GetSubMenu(m, 0)
+        # MF_BYPOSITION = 1024, MF_OWNERDRAW = 256.
+        pastikan((SendMessageW(h, 288, 98, m) == 131072) == gelap, "bar")
+        pastikan((GetMenuState(turun, 0, 1024) bit_dan 256 != 0) == gelap, "butir lama")
+        pastikan((GetMenuState(turun, 1, 1024) bit_dan 256 != 0) == gelap, "butir baru")
+        # WM_MENUCHAR = 288; 's' = 115, MNC_EXECUTE = 2, butir kedua.
+        pastikan((SendMessageW(h, 288, 115, turun) == 131073) == gelap, "mnemonik")
+        pastikan(gui.tema_atur(a, j, pr.Tema.Terang), "terang")
+        pastikan(GetMenuState(turun, 0, 1024) bit_dan 256 == 0, "butir terang")
+        pastikan(GetMenuStringW(turun, 0, w.data, 64, 1024) == 12, "teks pulih")
+    selesai
+    lb.lepas(w)
+    lb.lepas(nj)
+    lb.lepas(kj)
+    gui.lepas(a)
+selesai
+
+# Ukur dan gambar butir posisi `i`; MENUITEMINFOW, MEASUREITEMSTRUCT, dan DRAWITEMSTRUCT sebagai bulat.
+fungsi gambar_butir(h: bulat, menu: bulat, i: bulat, keadaan: bulat): boolan
+    var info = alokasi<bulat>(10)
+    var ukur = alokasi<bulat>(4)
+    var lukis = alokasi<bulat>(8)
+    var benar_semua = salah
+    tidak_aman
+        var a = irisan(info, 10)
+        var b = irisan(ukur, 4)
+        var c = irisan(lukis, 8)
+        # cbSize = 80, MIIM_DATA = 32.
+        a[0] = 80 + 32 * 4294967296
+        GetMenuItemInfoW(menu, taktanda32(i), 1, info)
+        b[0] = 1
+        b[1] = 0
+        b[2] = 0
+        b[3] = a[6]
+        var diukur = SendMessageW(h, 44, 0, bulat_dari_penunjuk(penunjuk_ke<byte>(ukur)))
+        var layar = GetDC(0)
+        var dc = CreateCompatibleDC(layar)
+        var peta = CreateCompatibleBitmap(layar, 400, 300)
+        var lama = SelectObject(dc, peta)
+        c[0] = 1
+        c[1] = 0
+        c[2] = keadaan
+        c[3] = menu
+        c[4] = dc
+        c[5] = 0
+        c[6] = 200 + 24 * 4294967296
+        c[7] = a[6]
+        var digambar = SendMessageW(h, 43, 0, bulat_dari_penunjuk(penunjuk_ke<byte>(lukis)))
+        SelectClipRgn(dc, 0)
+        var warna = bulat(GetPixel(dc, 199, 1))
+        SelectObject(dc, lama)
+        DeleteObject(peta)
+        DeleteDC(dc)
+        ReleaseDC(0, layar)
+        # Latar 0x202020, tersorot 0x2D2D2D.
+        var latar = 2105376
+        jika keadaan bit_dan 1 != 0 maka
+            latar = 2960685
+        selesai
+        benar_semua = diukur == 1 dan digambar == 1 dan b[2] > 0 dan warna == latar
+    selesai
+    bebaskan(lukis, 8)
+    bebaskan(ukur, 4)
+    bebaskan(info, 10)
+    kembalikan benar_semua
+selesai
+
+uji "tema: gambar menu"
+    var a = tegas gui.baru()
+    var j = tegas gui.jendela(a, "uji-tema-gambar", 0, 0, 400, 300)
+    var bar = tegas gui.menu_bar(a, j)
+    var berkas = tegas gui.menu(a, bar, "&Berkas")
+    var buka = tegas gui.butir_menu(a, berkas, "&Buka\tCtrl+O")
+    pastikan(gui.menu_pemisah(a, berkas), "pemisah")
+    tegas gui.menu(a, berkas, "&Ekspor")
+    gui.centang_atur(a, buka, benar)
+    jika gui.tema_atur(a, j, pr.Tema.Gelap) maka
+        var kj = lb.dari_teks("AlurWindow")
+        var nj = lb.dari_teks("uji-tema-gambar")
+        tidak_aman
+            var h = FindWindowW(kj.data, nj.data)
+            var m = GetMenu(h)
+            var turun = GetSubMenu(m, 0)
+            pastikan(gambar_butir(h, m, 0, 0), "butir bar")
+            pastikan(gambar_butir(h, turun, 0, 9), "butir tercentang tersorot")
+            pastikan(gambar_butir(h, turun, 1, 0), "garis pemisah")
+            pastikan(gambar_butir(h, turun, 2, 0), "submenu")
+        selesai
+        lb.lepas(nj)
+        lb.lepas(kj)
+    selesai
     gui.lepas(a)
 selesai
