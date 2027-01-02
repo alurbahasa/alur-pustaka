@@ -1,9 +1,14 @@
-# Gambar gelap yang tidak disediakan OS: tab dan papan status (subkelas), bilah alat (custom draw).
+# Gambar gelap yang tidak disediakan OS: tab, papan status, kombo, dan pembagi (subkelas); bilah alat
+# dan tombol tekan (custom draw).
 impor windows.api sebagai api
 impor windows.lebar sebagai lb
 impor windows.tab sebagai tb
 
 tetap prop_lukis = "AlurTemaLukis"
+# Abu-abu (BGR) tombol tekan.
+tetap tersorot_gelap = 4013373
+tetap tepi_gelap = 5592405
+tetap tepi_bawaan = 10526880
 
 luar "user32.dll"
     fungsi BeginPaint(h: bulat, isi: *taktanda32): bulat
@@ -12,15 +17,24 @@ luar "user32.dll"
     fungsi DrawFocusRect(dc: bulat, r: *api.Kotak): bulat32
 selesai
 
-# Pasang pelukis pada tab atau papan status; sekali per kontrol.
+luar "gdi32.dll"
+    fungsi GetStockObject(nomor: bulat32): bulat
+    fungsi SetDCBrushColor(dc: bulat, warna: taktanda32): taktanda32
+selesai
+
+fungsi pembagi_kah(h: bulat): boolan
+    kembalikan api.kelas_sama(h, "AlurPembagiTegak") atau api.kelas_sama(h, "AlurPembagiDatar")
+selesai
+
+# Pasang pelukis pada tab, papan status, kombo, atau pembagi; sekali per kontrol.
 ekspor fungsi pasang(h: bulat)
     jika api.prop(h, prop_lukis) != 0 maka
         kembalikan
     selesai
-    jika tidak api.kelas_sama(h, "SysTabControl32") dan tidak api.kelas_sama(
-        h,
-        "msctls_statusbar32",
-    ) maka
+    var tab = api.kelas_sama(h, "SysTabControl32")
+    var papan = api.kelas_sama(h, "msctls_statusbar32")
+    var kombo = api.kelas_sama(h, "ComboBox")
+    jika tidak tab dan tidak papan dan tidak kombo dan tidak pembagi_kah(h) maka
         kembalikan
     selesai
     tidak_aman
@@ -89,6 +103,53 @@ fungsi lukis_papan(h: bulat, dc: bulat, induk: bulat)
     bebaskan(r, 1)
 selesai
 
+# Bidang pilihan dan panah kombo; letak panah dari COMBOBOXINFO (64 byte).
+fungsi lukis_kombo(h: bulat, dc: bulat, induk: bulat)
+    var info = alokasi<taktanda32>(16)
+    var r = alokasi<api.Kotak>(1)
+    var panah = lb.dari_teks("▾")
+    var warna = api.huruf_gelap
+    jika tidak api.diaktifkan_os(h) maka
+        warna = api.mati_gelap
+    selesai
+    api.isi_klien(h, dc, api.prop(induk, api.prop_isian))
+    api.warna_teks(dc, warna)
+    api.latar_tembus(dc)
+    tidak_aman
+        var u = irisan(info, 16)
+        u[0] = 64
+        # CB_GETCOMBOBOXINFO = 356; rcButton pada satuan 5 sampai 8.
+        api.kirim(h, 356, 0, bulat_dari_penunjuk(penunjuk_ke<byte>(info)))
+        var klien = api.area_klien(h)
+        r.kiri = bulat32(bulat(u[5]))
+        r.atas = klien.atas
+        r.kanan = bulat32(bulat(u[7]))
+        r.bawah = klien.bawah
+        # DT_CENTER | DT_VCENTER | DT_SINGLELINE.
+        api.gambar_teks(dc, panah.data, r, 37)
+        r.kiri = klien.kiri + 4
+        r.kanan = bulat32(bulat(u[5]))
+        # CB_GETCURSEL = 327, CB_GETLBTEXTLEN = 329, CB_GETLBTEXT = 328.
+        var i = api.kirim(h, 327, 0, 0)
+        jika i >= 0 maka
+            var n = api.kirim(h, 329, i, 0)
+            jika n >= 0 maka
+                var w = lb.penyangga(n + 1)
+                api.kirim(h, 328, i, bulat_dari_penunjuk(w.data))
+                # DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS.
+                api.gambar_teks(dc, w.data, r, 34852)
+                lb.lepas(w)
+            selesai
+        selesai
+        jika GetFocus() == h maka
+            DrawFocusRect(dc, r)
+        selesai
+    selesai
+    lb.lepas(panah)
+    bebaskan(r, 1)
+    bebaskan(info, 16)
+selesai
+
 # `w` bukan 0: DC pemanggil (WM_PRINTCLIENT atau WM_PAINT ke DC sendiri).
 fungsi lukis(h: bulat, w: bulat, induk: bulat)
     var isi = alokasi<taktanda32>(18)
@@ -103,8 +164,12 @@ fungsi lukis(h: bulat, w: bulat, induk: bulat)
     var lama = api.pilih_objek(dc, api.kirim(h, 49, 0, 0))
     jika api.kelas_sama(h, "SysTabControl32") maka
         lukis_tab(h, dc, induk)
-    lainnya
+    lainnya jika api.kelas_sama(h, "msctls_statusbar32") maka
         lukis_papan(h, dc, induk)
+    lainnya jika api.kelas_sama(h, "ComboBox") maka
+        lukis_kombo(h, dc, induk)
+    lainnya
+        api.isi_klien(h, dc, api.prop(induk, api.prop_isian))
     selesai
     api.pilih_objek(dc, lama)
     tidak_aman
@@ -134,8 +199,75 @@ luar fungsi prosedur_lukis(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
                 kembalikan 0
             selesai
         selesai
-        kembalikan api.panggil_prosedur(lama, h, pesan, w, l)
+        var hasil = api.panggil_prosedur(lama, h, pesan, w, l)
+        # Kombo dapat menggambar pilihan di luar WM_PAINT: CB_DELETESTRING = 324,
+        # CB_RESETCONTENT = 331, CB_SETCURSEL = 334, WM_SETFOCUS = 7, WM_KILLFOCUS = 8,
+        # WM_ENABLE = 10, WM_KEYDOWN = 256, WM_MOUSEWHEEL = 522.
+        var berubah = pesan == 324 atau pesan == 331 atau pesan == 334 atau pesan == 7
+        berubah = berubah atau pesan == 8 atau pesan == 10 atau pesan == 256 atau pesan == 522
+        jika berubah dan api.prop(induk, api.prop_tema) != 0 dan api.kelas_sama(h, "ComboBox") maka
+            api.segarkan(h, penunjuk_ke<api.Kotak>(penunjuk_dari_bulat(0)), 0)
+        selesai
+        kembalikan hasil
     selesai
+selesai
+
+# Tombol tekan gelap (NM_CUSTOMDRAW): latar, tepi, teks, mnemonik, dan fokus. CDIS_SELECTED = 1,
+# CDIS_DISABLED = 4, CDIS_FOCUS = 16, CDIS_HOT = 64, CDIS_SHOWKEYBOARDCUES = 512.
+fungsi lukis_tombol(h: bulat, dc: bulat, asli: *api.Kotak, keadaan: bulat, bawaan: boolan)
+    var muka = api.isian_gelap
+    jika keadaan bit_dan 1 != 0 maka
+        muka = api.warna_gelap
+    lainnya jika keadaan bit_dan 64 != 0 maka
+        muka = tersorot_gelap
+    selesai
+    var tepi = tepi_gelap
+    jika bawaan atau keadaan bit_dan 16 != 0 maka
+        tepi = tepi_bawaan
+    selesai
+    var warna = api.huruf_gelap
+    jika keadaan bit_dan 4 != 0 maka
+        warna = api.mati_gelap
+    selesai
+    var r = alokasi<api.Kotak>(1)
+    # WM_GETTEXTLENGTH = 14, WM_GETTEXT = 13, WM_GETFONT = 49, DC_BRUSH = 18.
+    var n = api.kirim(h, 14, 0, 0)
+    var w = lb.penyangga(n + 1)
+    tidak_aman
+        api.kirim(h, 13, n + 1, bulat_dari_penunjuk(w.data))
+        r.kiri = asli.kiri
+        r.atas = asli.atas
+        r.kanan = asli.kanan
+        r.bawah = asli.bawah
+        var kuas = GetStockObject(18)
+        SetDCBrushColor(dc, taktanda32(tepi))
+        api.isi_kotak(dc, r, kuas)
+        r.kiri = r.kiri + 1
+        r.atas = r.atas + 1
+        r.kanan = r.kanan - 1
+        r.bawah = r.bawah - 1
+        SetDCBrushColor(dc, taktanda32(muka))
+        api.isi_kotak(dc, r, kuas)
+        api.warna_teks(dc, warna)
+        api.latar_tembus(dc)
+        var lama = api.pilih_objek(dc, api.kirim(h, 49, 0, 0))
+        # DT_CENTER | DT_VCENTER | DT_SINGLELINE; DT_HIDEPREFIX = 1048576.
+        var bendera = 37
+        jika keadaan bit_dan 512 == 0 maka
+            bendera = bendera bit_atau 1048576
+        selesai
+        api.gambar_teks(dc, w.data, r, bendera)
+        jika keadaan bit_dan 16 != 0 dan keadaan bit_dan 512 != 0 maka
+            r.kiri = r.kiri + 2
+            r.atas = r.atas + 2
+            r.kanan = r.kanan - 2
+            r.bawah = r.bawah - 2
+            DrawFocusRect(dc, r)
+        selesai
+        api.pilih_objek(dc, lama)
+    selesai
+    lb.lepas(w)
+    bebaskan(r, 1)
 selesai
 
 # NM_CUSTOMDRAW bilah alat; -1 bila bukan urusan tema. NMTBCUSTOMDRAW 64 bit.
@@ -149,6 +281,23 @@ ekspor fungsi notifikasi(induk: bulat, l: bulat): bulat
         # code = NM_CUSTOMDRAW (-12).
         jika bulat(kata[4]) != 4294967284 maka
             kembalikan -1
+        selesai
+        # Tombol tekan: WM_GETDLGCODE = 135; DLGC_DEFPUSHBUTTON = 16, DLGC_UNDEFPUSHBUTTON = 32.
+        jika api.kelas_sama(lebar[0], "Button") maka
+            var kode = api.kirim(lebar[0], 135, 0, 0)
+            # CDDS_PREPAINT = 1, CDRF_SKIPDEFAULT = 4.
+            jika kode bit_dan 48 == 0 atau bulat(kata[6]) != 1 maka
+                kembalikan -1
+            selesai
+            var bidang: *byte = penunjuk_dari_bulat(l + 40)
+            lukis_tombol(
+                lebar[0],
+                lebar[4],
+                penunjuk_ke<api.Kotak>(bidang),
+                bulat(kata[16]),
+                kode bit_dan 16 != 0,
+            )
+            kembalikan 4
         selesai
         jika tidak api.kelas_sama(lebar[0], "ToolbarWindow32") maka
             kembalikan -1

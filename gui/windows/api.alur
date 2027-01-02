@@ -71,6 +71,7 @@ luar "user32.dll"
     fungsi DestroyIcon(ikon: bulat): bulat32
     fungsi GetMenu(h: bulat): bulat
     fungsi DrawMenuBar(h: bulat): bulat32
+    fungsi InvalidateRect(h: bulat, r: *Kotak, hapus: bulat32): bulat32
     fungsi GetMenuState(menu: bulat, id: taktanda32, bendera: taktanda32): bulat32
     fungsi GetKeyState(kunci: bulat32): taktanda32
     fungsi GetNextDlgTabItem(dlg: bulat, ctl: bulat, mundur: bulat32): bulat
@@ -208,6 +209,13 @@ selesai
 ekspor fungsi gambar_menu(h: bulat)
     tidak_aman
         DrawMenuBar(h)
+    selesai
+selesai
+
+# Tandai `r` (penunjuk 0 = seluruh klien) untuk digambar ulang.
+ekspor fungsi segarkan(h: bulat, r: *Kotak, hapus: bulat)
+    tidak_aman
+        InvalidateRect(h, r, bulat32(hapus))
     selesai
 selesai
 

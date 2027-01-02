@@ -161,6 +161,86 @@ uji "tema: bilah, tab, papan status"
     gui.lepas(a)
 selesai
 
+# Kirim NM_CUSTOMDRAW (CDDS_PREPAINT) tombol 100 x 30 ke jendela; `benar` bila digambar penuh
+# berlatar `latar`. `alur uji` tanpa manifes, jadi tombol OS tidak mengirimnya sendiri.
+fungsi gambar_tombol(h: bulat, tombol: bulat, keadaan: bulat, latar: bulat): boolan
+    var p = alokasi<bulat>(10)
+    var benar_semua = salah
+    tidak_aman
+        var u = irisan(p, 10)
+        var layar = GetDC(0)
+        var dc = CreateCompatibleDC(layar)
+        var peta = CreateCompatibleBitmap(layar, 400, 300)
+        var lama = SelectObject(dc, peta)
+        untuk i dalam 0 .. 10 lakukan
+            u[i] = 0
+        selesai
+        u[0] = tombol
+        u[2] = 4294967284
+        u[3] = 1
+        u[4] = dc
+        u[6] = 100 + 30 * 4294967296
+        u[8] = keadaan
+        var hasil = SendMessageW(h, 78, 0, bulat_dari_penunjuk(penunjuk_ke<byte>(p)))
+        benar_semua = hasil == 4 dan bulat(GetPixel(dc, 4, 4)) == latar
+        SelectObject(dc, lama)
+        DeleteObject(peta)
+        DeleteDC(dc)
+        ReleaseDC(0, layar)
+    selesai
+    bebaskan(p, 10)
+    kembalikan benar_semua
+selesai
+
+uji "tema: tombol, kombo, pembagi"
+    var a = tegas gui.baru()
+    var j = tegas gui.jendela(a, "uji-tema-sisa", 0, 0, 400, 300)
+    var gelap = gui.tema_atur(a, j, pr.Tema.Gelap)
+    tegas gui.tombol(a, j, "&Simpan", 10, 10, 100, 30)
+    var k = tegas gui.kombo(a, j, 10, 50, 150, 200)
+    tegas gui.pembagi(a, j, benar, 200, 0, 8, 200)
+    pastikan(gui.butir_tambah(a, k, "satu"), "butir kombo")
+    pastikan(gui.butir_pilih(a, k, 1), "pilih kombo")
+    var kj = lb.dari_teks("AlurWindow")
+    var nj = lb.dari_teks("uji-tema-sisa")
+    var kt = lb.dari_teks("BUTTON")
+    var kk = lb.dari_teks("COMBOBOX")
+    var kp = lb.dari_teks("AlurPembagiTegak")
+    tidak_aman
+        var n1: *byte = penunjuk_dari_bulat(0)
+        var n2: *byte = penunjuk_dari_bulat(0)
+        var n3: *byte = penunjuk_dari_bulat(0)
+        var h = FindWindowW(kj.data, nj.data)
+        var ht = FindWindowExW(h, 0, kt.data, n1)
+        var hk = FindWindowExW(h, 0, kk.data, n2)
+        var hp = FindWindowExW(h, 0, kp.data, n3)
+        pastikan(ht != 0 dan hk != 0 dan hp != 0, "kontrol sisa ada")
+        # Isian 0x2D2D2D; dibaca di dalam tepi, di luar teks.
+        # Latar isian 0x2D2D2D, ditekan 0x202020, tersorot 0x3D3D3D; fokus dan isyarat = 528.
+        pastikan(gambar_tombol(h, ht, 0, 2960685) == gelap, "tombol biasa")
+        pastikan(gambar_tombol(h, ht, 1, 2105376) == gelap, "tombol ditekan")
+        pastikan(gambar_tombol(h, ht, 64, 4013373) == gelap, "tombol tersorot")
+        pastikan(gambar_tombol(h, ht, 4, 2960685) == gelap, "tombol mati")
+        pastikan(gambar_tombol(h, ht, 528, 2960685) == gelap, "tombol berfokus")
+        pastikan((piksel(hk, 2, 2) == 2960685) == gelap, "kombo gelap")
+        pastikan((piksel(hp, 2, 2) == 2960685) == gelap, "pembagi gelap")
+        # WM_CTLCOLORLISTBOX = 308 dari daftar turun diteruskan kombo ke jendela.
+        var dc = GetDC(h)
+        pastikan((SendMessageW(hk, 308, dc, hk) != GetSysColorBrush(5)) == gelap, "daftar turun")
+        ReleaseDC(h, dc)
+        pastikan(gui.tema_atur(a, j, pr.Tema.Terang), "terang")
+        pastikan(tidak gambar_tombol(h, ht, 0, 2960685), "tombol terang")
+        pastikan(piksel(hk, 2, 2) != 2960685, "kombo terang")
+        pastikan(piksel(hp, 2, 2) != 2960685, "pembagi terang")
+    selesai
+    lb.lepas(kp)
+    lb.lepas(kk)
+    lb.lepas(kt)
+    lb.lepas(nj)
+    lb.lepas(kj)
+    gui.lepas(a)
+selesai
+
 uji "tema: menu"
     var a = tegas gui.baru()
     var j = tegas gui.jendela(a, "uji-tema-menu", 0, 0, 400, 300)

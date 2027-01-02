@@ -25,7 +25,6 @@ selesai
 luar "user32.dll"
     fungsi GetDC(h: bulat): bulat
     fungsi ReleaseDC(h: bulat, dc: bulat): bulat32
-    fungsi InvalidateRect(h: bulat, r: *api.Kotak, hapus: bulat32): bulat32
 selesai
 
 luar "gdi32.dll"
@@ -486,7 +485,7 @@ ekspor fungsi warnai(
         api.kirim(t, 177, s0, s1)
         api.kirim(t, 1246, 0, pg)
         api.kirim(t, 11, 1, 0)
-        InvalidateRect(t, penunjuk_ke<api.Kotak>(penunjuk_dari_bulat(0)), 0)
+        api.segarkan(t, penunjuk_ke<api.Kotak>(penunjuk_dari_bulat(0)), 0)
     selesai
     bebaskan(f, 23)
     bebaskan(gulir, 2)
@@ -647,7 +646,7 @@ fungsi periksa_gulir(h: bulat)
         var kotak = api.area_klien(h)
         kotak.kanan = bulat32(api.prop(h, prop_margin))
         tidak_aman
-            InvalidateRect(h, &kotak, 0)
+            api.segarkan(h, &kotak, 0)
         selesai
     selesai
 selesai
