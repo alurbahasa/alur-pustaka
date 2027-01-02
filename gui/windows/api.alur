@@ -1,4 +1,5 @@
 # Tipe, rekaman, dan fungsi Win32 yang dipakai bersama modul `windows`.
+impor windows.lebar sebagai lb
 impor dasar sebagai d
 
 # GetWindow.
@@ -51,6 +52,20 @@ luar "user32.dll"
         bendera: taktanda32,
     ): bulat32
     fungsi GetParent(h: bulat): bulat
+    fungsi CallWindowProcW(proc: bulat, h: bulat, m: taktanda32, w: bulat, l: bulat): bulat
+    fungsi SetPropW(h: bulat, nama: *byte, nilai: bulat): bulat32
+    fungsi GetPropW(h: bulat, nama: *byte): bulat
+    fungsi RemovePropW(h: bulat, nama: *byte): bulat
+    fungsi GetWindowRect(h: bulat, r: *Kotak): bulat32
+    fungsi LoadImageW(
+        inst: bulat,
+        nama: *byte,
+        macam: taktanda32,
+        l: bulat32,
+        t: bulat32,
+        bendera: taktanda32,
+    ): bulat
+    fungsi DestroyIcon(ikon: bulat): bulat32
     fungsi GetMenu(h: bulat): bulat
     fungsi GetMenuState(menu: bulat, id: taktanda32, bendera: taktanda32): bulat32
     fungsi GetKeyState(kunci: bulat32): taktanda32
@@ -68,6 +83,15 @@ selesai
 
 luar "comctl32.dll"
     fungsi InitCommonControlsEx(icc: *taktanda32): bulat32
+    fungsi ImageList_Create(
+        l: bulat32,
+        t: bulat32,
+        bendera: taktanda32,
+        awal: bulat32,
+        tambah: bulat32,
+    ): bulat
+    fungsi ImageList_ReplaceIcon(daftar: bulat, i: bulat32, ikon: bulat): bulat32
+    fungsi ImageList_Destroy(daftar: bulat): bulat32
 selesai
 
 luar "gdi32.dll"
@@ -111,6 +135,9 @@ ekspor rekaman RekamanJendela
     papan: bulat
     bilah: bulat
     id_bawaan: bulat
+    bilah_tegak: bulat
+    ikon_jalur: bulat
+    ikon_jumlah: bulat
     akselerator: bulat
     kontrol_dibuat: bulat
     tahan_tutup: boolan
@@ -442,6 +469,38 @@ ekspor fungsi ganti_prosedur(h: bulat, proc: bulat): bulat
     selesai
 selesai
 
+ekspor fungsi panggil_prosedur(proc: bulat, h: bulat, pesan: bulat, w: bulat, l: bulat): bulat
+    tidak_aman
+        kembalikan CallWindowProcW(proc, h, taktanda32(pesan), w, l)
+    selesai
+selesai
+
+ekspor fungsi prop(h: bulat, nama: teks): bulat
+    var w = lb.dari_teks(nama)
+    var nilai = 0
+    tidak_aman
+        nilai = GetPropW(h, w.data)
+    selesai
+    lb.lepas(w)
+    kembalikan nilai
+selesai
+
+ekspor fungsi prop_pasang(h: bulat, nama: teks, nilai: bulat)
+    var w = lb.dari_teks(nama)
+    tidak_aman
+        SetPropW(h, w.data, nilai)
+    selesai
+    lb.lepas(w)
+selesai
+
+ekspor fungsi prop_lepas(h: bulat, nama: teks)
+    var w = lb.dari_teks(nama)
+    tidak_aman
+        RemovePropW(h, w.data)
+    selesai
+    lb.lepas(w)
+selesai
+
 # ---- Bilah ----
 
 # Mendaftarkan kelas bilah status, bilah alat, dan tab (ICC_BAR_CLASSES = 4, ICC_TAB_CLASSES = 8).
@@ -531,4 +590,85 @@ ekspor fungsi piksel(n: bulat, dpi: bulat): bulat32
         kembalikan bulat32(n)
     selesai
     kembalikan bulat32(d.skala(n, dpi))
+selesai
+
+# ---- Bilah tegak ----
+
+# Satuan logis.
+ekspor tetap lebar_tegak = 48
+tetap sisi_ikon = 24
+ekspor tetap ikon_maks = 32
+
+# Tinggi jendela native dalam piksel; 0 bila gagal.
+ekspor fungsi tinggi_native(h: bulat): bulat
+    var kotak = Kotak(kiri: 0, atas: 0, kanan: 0, bawah: 0)
+    tidak_aman
+        jika h == 0 atau GetWindowRect(h, &kotak) == 0 maka
+            kembalikan 0
+        selesai
+    selesai
+    kembalikan bulat(kotak.bawah - kotak.atas)
+selesai
+
+# Ikon dari berkas `.ico` pada ukuran `dpi`; 0 bila gagal.
+ekspor fungsi muat_ikon(jalur: *byte, dpi: bulat): bulat
+    var n = piksel(sisi_ikon, dpi)
+    tidak_aman
+        # IMAGE_ICON = 1, LR_LOADFROMFILE = 16.
+        kembalikan LoadImageW(0, jalur, 1, n, n, 16)
+    selesai
+selesai
+
+ekspor fungsi hapus_daftar_ikon(daftar: bulat)
+    jika daftar != 0 maka
+        tidak_aman
+            ImageList_Destroy(daftar)
+        selesai
+    selesai
+selesai
+
+# Menyusun ulang daftar ikon bilah tegak dari jalur tersimpan pada DPI jendela.
+ekspor fungsi pasang_ikon(induk: bulat)
+    var r = rekaman_jendela(induk)
+    tidak_aman
+        jika r.bilah_tegak == 0 maka
+            kembalikan
+        selesai
+        var n = piksel(sisi_ikon, r.dpi)
+        # ILC_COLOR32 = 32, ILC_MASK = 1.
+        var daftar = ImageList_Create(n, n, 33, bulat32(ikon_maks), 0)
+        jika r.ikon_jumlah > 0 maka
+            var j = irisan(penunjuk_ke<bulat>(penunjuk_dari_bulat(r.ikon_jalur)), ikon_maks)
+            untuk i dalam 0 .. r.ikon_jumlah lakukan
+                var ikon = muat_ikon(penunjuk_ke<byte>(penunjuk_dari_bulat(j[i])), r.dpi)
+                ImageList_ReplaceIcon(daftar, -1, ikon)
+                DestroyIcon(ikon)
+            selesai
+        selesai
+        # TB_SETIMAGELIST = 1072, TB_SETBUTTONSIZE = 1055.
+        hapus_daftar_ikon(kirim(r.bilah_tegak, 1072, 0, daftar))
+        var s = bulat(piksel(lebar_tegak, r.dpi))
+        kirim(r.bilah_tegak, 1055, 0, s + s geser_kiri 16)
+    selesai
+selesai
+
+ekspor fungsi buang_ikon(ikon: bulat)
+    tidak_aman
+        DestroyIcon(ikon)
+    selesai
+selesai
+
+# Sisi kiri klien, di antara bilah alat dan papan status.
+ekspor fungsi tata_tegak(induk: bulat)
+    var r = rekaman_jendela(induk)
+    tidak_aman
+        jika r.bilah_tegak == 0 maka
+            kembalikan
+        selesai
+        var klien = area_klien(induk)
+        var atas = tinggi_native(r.bilah)
+        var tinggi = bulat(klien.bawah) - atas - tinggi_native(r.papan)
+        # SWP_NOZORDER = 4, SWP_NOACTIVATE = 16.
+        posisi(r.bilah_tegak, 0, bulat32(atas), piksel(lebar_tegak, r.dpi), bulat32(tinggi), 20)
+    selesai
 selesai

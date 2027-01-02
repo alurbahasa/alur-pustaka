@@ -23,10 +23,6 @@ luar "ole32.dll"
 selesai
 
 luar "user32.dll"
-    fungsi CallWindowProcW(proc: bulat, h: bulat, m: taktanda32, w: bulat, l: bulat): bulat
-    fungsi SetPropW(h: bulat, nama: *byte, nilai: bulat): bulat32
-    fungsi GetPropW(h: bulat, nama: *byte): bulat
-    fungsi RemovePropW(h: bulat, nama: *byte): bulat
     fungsi GetDC(h: bulat): bulat
     fungsi ReleaseDC(h: bulat, dc: bulat): bulat32
     fungsi FillRect(dc: bulat, r: *api.Kotak, kuas: bulat): bulat32
@@ -44,38 +40,10 @@ luar "gdi32.dll"
     fungsi IntersectClipRect(dc: bulat, x1: bulat32, y1: bulat32, x2: bulat32, y2: bulat32): bulat32
 selesai
 
-fungsi prop(h: bulat, nama: teks): bulat
-    var w = lb.dari_teks(nama)
-    var nilai = 0
-    tidak_aman
-        nilai = GetPropW(h, w.data)
-    selesai
-    lb.lepas(w)
-    kembalikan nilai
-selesai
-
-fungsi prop_pasang(h: bulat, nama: teks, nilai: bulat)
-    var w = lb.dari_teks(nama)
-    tidak_aman
-        SetPropW(h, w.data, nilai)
-    selesai
-    lb.lepas(w)
-selesai
-
-fungsi prop_lepas(h: bulat, nama: teks)
-    var w = lb.dari_teks(nama)
-    tidak_aman
-        RemovePropW(h, w.data)
-    selesai
-    lb.lepas(w)
-selesai
-
 # Pesan ke prosedur asli RichEdit, tanpa melewati subkelas.
 fungsi asli(h: bulat, pesan: bulat, w: bulat, l: bulat): bulat
-    var p = prop(h, prop_proc)
-    tidak_aman
-        kembalikan CallWindowProcW(p, h, taktanda32(pesan), w, l)
-    selesai
+    var p = api.prop(h, prop_proc)
+    kembalikan api.panggil_prosedur(p, h, pesan, w, l)
 selesai
 
 ekspor fungsi editor(k: *d.Keadaan, j: bulat, x: bulat, y: bulat, l: bulat, t: bulat): bulat
@@ -109,7 +77,7 @@ ekspor fungsi editor(k: *d.Keadaan, j: bulat, x: bulat, y: bulat, l: bulat, t: b
     api.kirim(h, 1096, 0, 1)
     api.kirim(h, 1077, 0, 16777216)
     tidak_aman
-        prop_pasang(
+        api.prop_pasang(
             h,
             prop_proc,
             api.ganti_prosedur(h, bulat_dari_penunjuk(alamat_sistem(prosedur))),
@@ -547,17 +515,17 @@ fungsi atur_margin(h: bulat, font: bulat)
     selesai
     bebaskan(u, 2)
     lb.lepas(nol)
-    prop_pasang(h, prop_font, font)
-    prop_pasang(h, prop_margin, lebar)
-    prop_pasang(h, prop_tinggi, tinggi)
+    api.prop_pasang(h, prop_font, font)
+    api.prop_pasang(h, prop_margin, lebar)
+    api.prop_pasang(h, prop_tinggi, tinggi)
     # EM_SETMARGINS = 211, EC_LEFTMARGIN = 1.
     asli(h, 211, 1, lebar)
 selesai
 
 fungsi gambar_nomor(h: bulat)
-    var margin = prop(h, prop_margin)
-    var tinggi = prop(h, prop_tinggi)
-    var font = prop(h, prop_font)
+    var margin = api.prop(h, prop_margin)
+    var tinggi = api.prop(h, prop_tinggi)
+    var font = api.prop(h, prop_font)
     jika margin == 0 maka
         kembalikan
     selesai
@@ -636,10 +604,10 @@ fungsi periksa_gulir(h: bulat)
         kini = bulat(irisan(u, 2)[1]) * 16777216 + asli(h, 186, 0, 0)
     selesai
     bebaskan(u, 2)
-    jika kini != prop(h, prop_gulir) maka
-        prop_pasang(h, prop_gulir, kini)
+    jika kini != api.prop(h, prop_gulir) maka
+        api.prop_pasang(h, prop_gulir, kini)
         var kotak = api.area_klien(h)
-        kotak.kanan = bulat32(prop(h, prop_margin))
+        kotak.kanan = bulat32(api.prop(h, prop_margin))
         tidak_aman
             InvalidateRect(h, &kotak, 0)
         selesai
@@ -647,12 +615,12 @@ fungsi periksa_gulir(h: bulat)
 selesai
 
 fungsi lepas_subkelas(h: bulat)
-    api.ganti_prosedur(h, prop(h, prop_proc))
-    prop_lepas(h, prop_proc)
-    prop_lepas(h, prop_font)
-    prop_lepas(h, prop_margin)
-    prop_lepas(h, prop_tinggi)
-    prop_lepas(h, prop_gulir)
+    api.ganti_prosedur(h, api.prop(h, prop_proc))
+    api.prop_lepas(h, prop_proc)
+    api.prop_lepas(h, prop_font)
+    api.prop_lepas(h, prop_margin)
+    api.prop_lepas(h, prop_tinggi)
+    api.prop_lepas(h, prop_gulir)
 selesai
 
 # Tempel sebagai teks polos (EM_PASTESPECIAL = 1088, CF_UNICODETEXT = 13).
