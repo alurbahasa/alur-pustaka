@@ -1,6 +1,7 @@
 # Editor kode: RichEdit tersubkelas, tanpa bungkus baris, bernomor baris.
 # Gagal OS: 0 atau `salah`; handle basi atau salah jenis = panik.
 impor dasar sebagai d
+impor peristiwa sebagai pr
 impor windows.api sebagai api
 impor windows.lebar sebagai lb
 
@@ -189,6 +190,118 @@ ekspor fungsi kursor_pindah(k: *d.Keadaan, h: bulat, baris: bulat, kolom: bulat)
     api.kirim(t, 177, c, c)
     api.kirim(t, 183, 0, 0)
     kembalikan benar
+selesai
+
+# ---- Seleksi dan cari ----
+
+# Posisi karakter terakhir isi (EM_GETLINECOUNT = 186, EM_LINEINDEX = 187, EM_LINELENGTH = 193).
+fungsi ujung(h: bulat): bulat
+    var awal = api.kirim(h, 187, api.kirim(h, 186, 0, 0) - 1, 0)
+    kembalikan awal + api.kirim(h, 193, awal, 0)
+selesai
+
+ekspor fungsi seleksi_ambil(k: *d.Keadaan, h: bulat): pr.Rentang
+    var t = natif(k, h)
+    var maks = ujung(t)
+    var s0 = seleksi(t, salah)
+    var s1 = seleksi(t, benar)
+    # Pilih semua ikut menghitung akhir paragraf terakhir.
+    jika s0 > maks maka
+        s0 = maks
+    selesai
+    jika s1 > maks maka
+        s1 = maks
+    selesai
+    var b0 = baris_dari(t, s0)
+    var b1 = baris_dari(t, s1)
+    kembalikan pr.Rentang(
+        baris: b0 + 1,
+        kolom: s0 - api.kirim(t, 187, b0, 0) + 1,
+        akhir_baris: b1 + 1,
+        akhir_kolom: s1 - api.kirim(t, 187, b1, 0) + 1,
+    )
+selesai
+
+# EM_SETSEL = 177, EM_SCROLLCARET = 183.
+fungsi pilih_rentang(h: bulat, awal: bulat, akhir: bulat)
+    api.kirim(h, 177, awal, akhir)
+    api.kirim(h, 183, 0, 0)
+    periksa_gulir(h)
+selesai
+
+ekspor fungsi seleksi_atur(k: *d.Keadaan, h: bulat, r: pr.Rentang): boolan
+    var t = natif(k, h)
+    var awal = titik(t, r.baris, r.kolom)
+    var akhir = titik(t, r.akhir_baris, r.akhir_kolom)
+    jika awal < 0 atau akhir < awal maka
+        kembalikan salah
+    selesai
+    pilih_rentang(t, awal, akhir)
+    kembalikan benar
+selesai
+
+# EM_REPLACESEL = 194; w = 1: dapat diurungkan.
+ekspor fungsi seleksi_ganti(k: *d.Keadaan, h: bulat, isi: teks)
+    var t = natif(k, h)
+    var w = lb.dari_isi(isi, benar)
+    tidak_aman
+        api.kirim(t, 194, 1, bulat_dari_penunjuk(w.data))
+    selesai
+    lb.lepas(w)
+    periksa_gulir(t)
+selesai
+
+# Mencari dari posisi `dari` sampai `sampai` (-1 = akhir isi); memilih bila ketemu.
+fungsi temukan(h: bulat, pola: *byte, dari: bulat, sampai: bulat, bendera: bulat): boolan
+    # FINDTEXTEXW 24 byte: rentang cari, penunjuk pola (byte 8), rentang hasil.
+    var p = alokasi<bulat32>(6)
+    var ketemu = salah
+    tidak_aman
+        var u = irisan(p, 6)
+        var b = penunjuk_ke<byte>(p)
+        u[0] = bulat32(dari)
+        u[1] = bulat32(sampai)
+        irisan(penunjuk_ke<bulat>(penunjuk_geser<byte>(b, 8)), 1)[0] = bulat_dari_penunjuk(pola)
+        # EM_FINDTEXTEXW = 1148.
+        jika api.kirim(h, 1148, bendera, bulat_dari_penunjuk(b)) >= 0 maka
+            pilih_rentang(h, bulat(u[4]), bulat(u[5]))
+            ketemu = benar
+        selesai
+    selesai
+    bebaskan(p, 6)
+    kembalikan ketemu
+selesai
+
+ekspor fungsi cari(k: *d.Keadaan, h: bulat, pola: teks, opsi_cari: pr.OpsiCari): boolan
+    var t = natif(k, h)
+    var w = lb.dari_teks(pola)
+    # FR_DOWN = 1, FR_MATCHCASE = 4.
+    var bendera = 1
+    var dari = seleksi(t, benar)
+    var sampai = -1
+    var ulang = 0
+    jika opsi_cari.mundur maka
+        bendera = 0
+        dari = seleksi(t, salah)
+        sampai = 0
+        ulang = ujung(t)
+    selesai
+    jika opsi_cari.peka maka
+        bendera = bendera + 4
+    selesai
+    var ketemu = salah
+    tidak_aman
+        # Pola kosong: satuan UTF-16 pertama sudah NUL.
+        var awalan = irisan(w.data, 2)
+        jika awalan[0] != byte(0) atau awalan[1] != byte(0) maka
+            ketemu = temukan(t, w.data, dari, sampai, bendera)
+            jika tidak ketemu dan opsi_cari.melingkar maka
+                ketemu = temukan(t, w.data, ulang, sampai, bendera)
+            selesai
+        selesai
+    selesai
+    lb.lepas(w)
+    kembalikan ketemu
 selesai
 
 # ---- Riwayat urungkan ----

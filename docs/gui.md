@@ -48,6 +48,10 @@ Setelah `gui.tahan_penutupan(a, j, benar)`, tombol tutup hanya mengirim `Ditutup
 
 Untuk `editor`: `gui.urungkan`, `gui.ulangi`, `gui.potong`, `gui.salin`, `gui.tempel`, `gui.pilih_semua`. `gui.dapat_urungkan` dan `gui.dapat_ulangi` membaca status untuk `izin_atur`; baca ulang saat `NilaiBerubah`. `teks_atur` mengosongkan riwayat.
 
+## Cari dan ganti
+
+Untuk `editor`: `gui.seleksi_ambil` dan `gui.seleksi_atur` memakai `pr.Rentang` (baris dan kolom mulai 1). `gui.cari(a, e, pola, pr.OpsiCari(mundur: salah, peka: salah, melingkar: benar))` mencari dari seleksi, lalu memilih dan menggulir hasilnya; pola tidak boleh melewati baris. `gui.seleksi_ganti` mengganti seleksi sebagai satu langkah urungkan.
+
 ## Butir menu bercentang
 
 `gui.centang_atur(a, butir, benar)` memberi tanda centang pada butir menu; `gui.dicentang(a, butir)` membacanya. Klik hanya mengirim `MenuDipilih`; aplikasi yang mengubah centang.

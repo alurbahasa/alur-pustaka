@@ -17,3 +17,17 @@ ekspor rekaman Peristiwa
     jenis_peristiwa: JenisPeristiwa
     sumber: Objek
 selesai
+
+# Seleksi teks; baris dan kolom mulai 1, kolom dalam satuan UTF-16.
+ekspor rekaman Rentang
+    baris: bulat
+    kolom: bulat
+    akhir_baris: bulat
+    akhir_kolom: bulat
+selesai
+
+ekspor rekaman OpsiCari
+    mundur: boolan
+    peka: boolan
+    melingkar: boolan
+selesai

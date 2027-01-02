@@ -171,3 +171,43 @@ uji "editor: perintah sunting"
     pastikan(isi_sama(a, e, "abc"), "tempel")
     gui.lepas(a)
 selesai
+
+fungsi di(a: gui.Aplikasi, e: pr.Objek, b0: bulat, k0: bulat, b1: bulat, k1: bulat): boolan
+    var r = gui.seleksi_ambil(a, e)
+    kembalikan r.baris == b0 dan r.kolom == k0 dan r.akhir_baris == b1 dan r.akhir_kolom == k1
+selesai
+
+uji "editor: seleksi, cari, dan ganti"
+    var a = tegas gui.baru()
+    var j = tegas gui.jendela(a, "uji-editor4", 0, 0, 500, 300)
+    var e = tegas gui.editor(a, j, 0, 0, 400, 200)
+    pastikan(gui.teks_atur(a, e, "Satu dua\nsatu DUA\n"), "isi")
+    var maju = pr.OpsiCari(mundur: salah, peka: salah, melingkar: salah)
+    var putar = pr.OpsiCari(mundur: salah, peka: salah, melingkar: benar)
+    var balik = pr.OpsiCari(mundur: benar, peka: salah, melingkar: benar)
+    var peka = pr.OpsiCari(mundur: salah, peka: benar, melingkar: salah)
+    pastikan(gui.cari(a, e, "dua", maju) dan di(a, e, 1, 6, 1, 9), "maju")
+    pastikan(gui.cari(a, e, "dua", maju) dan di(a, e, 2, 6, 2, 9), "berikutnya")
+    pastikan(tidak gui.cari(a, e, "dua", maju) dan di(a, e, 2, 6, 2, 9), "habis")
+    pastikan(gui.cari(a, e, "dua", putar) dan di(a, e, 1, 6, 1, 9), "melingkar")
+    pastikan(gui.cari(a, e, "dua", balik) dan di(a, e, 2, 6, 2, 9), "mundur melingkar")
+    pastikan(gui.cari(a, e, "dua", balik) dan di(a, e, 1, 6, 1, 9), "mundur")
+    pastikan(gui.cari(a, e, "DUA", peka) dan di(a, e, 2, 6, 2, 9), "peka huruf")
+    pastikan(tidak gui.cari(a, e, "", putar), "pola kosong")
+    gui.seleksi_ganti(a, e, "tiga\nempat")
+    pastikan(isi_sama(a, e, "Satu dua\nsatu tiga\nempat\n"), "ganti")
+    pastikan(gui.urungkan(a, e) dan isi_sama(a, e, "Satu dua\nsatu DUA\n"), "satu langkah")
+    pastikan(gui.seleksi_atur(
+        a,
+        e,
+        pr.Rentang(baris: 1, kolom: 1, akhir_baris: 2, akhir_kolom: 5),
+    ) dan di(a, e, 1, 1, 2, 5), "atur")
+    pastikan(tidak gui.seleksi_atur(
+        a,
+        e,
+        pr.Rentang(baris: 2, kolom: 1, akhir_baris: 1, akhir_kolom: 1),
+    ), "terbalik")
+    gui.pilih_semua(a, e)
+    pastikan(gui.seleksi_atur(a, e, gui.seleksi_ambil(a, e)), "pilih semua")
+    gui.lepas(a)
+selesai

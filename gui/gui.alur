@@ -307,6 +307,23 @@ ekspor fungsi pilih_semua(a: Aplikasi, e: pr.Objek)
     ed.pilih_semua(a.keadaan, bulat(e))
 selesai
 
+ekspor fungsi seleksi_ambil(a: Aplikasi, e: pr.Objek): pr.Rentang
+    kembalikan ed.seleksi_ambil(a.keadaan, bulat(e))
+selesai
+
+ekspor fungsi seleksi_atur(a: Aplikasi, e: pr.Objek, r: pr.Rentang): boolan
+    kembalikan ed.seleksi_atur(a.keadaan, bulat(e), r)
+selesai
+
+ekspor fungsi seleksi_ganti(a: Aplikasi, e: pr.Objek, isi: teks)
+    ed.seleksi_ganti(a.keadaan, bulat(e), isi)
+selesai
+
+# Mencari dari seleksi; hasil dipilih dan digulir.
+ekspor fungsi cari(a: Aplikasi, e: pr.Objek, pola: teks, opsi_cari: pr.OpsiCari): boolan
+    kembalikan ed.cari(a.keadaan, bulat(e), pola, opsi_cari)
+selesai
+
 # ---- Nilai ----
 
 ekspor fungsi teks_atur(a: Aplikasi, o: pr.Objek, isi: teks): boolan
