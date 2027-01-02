@@ -9,6 +9,8 @@
 | `Keadaan` | tabel handle dan antrean satu aplikasi |
 | `Slot` | satu entri tabel handle |
 | `Peristiwa` | kejadian dari jendela atau kontrol |
+| `pohon` | kontrol daftar bertingkat |
+| `simpul` | satu butir pada pohon |
 | `lebar` | teks UTF-16 untuk Windows |
 | `penyangga` | memori sementara berukuran tetap |
 | `golongan` | kelompok jenis handle |

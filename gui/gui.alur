@@ -4,6 +4,7 @@ impor peristiwa sebagai pr ambil Objek
 impor windows.bilah sebagai bl
 impor windows.jendela sebagai jd
 impor windows.kontrol sebagai kt
+impor windows.pohon sebagai ph
 impor windows.menu sebagai mn
 impor windows.pembagi sebagai pb
 impor windows.tab sebagai tb
@@ -87,6 +88,8 @@ selesai
 ekspor fungsi hancurkan(a: Aplikasi, o: pr.Objek)
     jika d.bergolongan(a.keadaan, bulat(o), d.gol_jendela) maka
         jd.hancurkan(a.keadaan, bulat(o))
+    lainnya jika simpul_saja(a, o) maka
+        ph.hapus_simpul(a.keadaan, bulat(o))
     lainnya
         kt.hancurkan(a.keadaan, bulat(o))
     selesai
@@ -329,14 +332,57 @@ ekspor fungsi cari(a: Aplikasi, e: pr.Objek, pola: teks, opsi_cari: pr.OpsiCari)
     kembalikan ed.cari(a.keadaan, bulat(e), pola, opsi_cari)
 selesai
 
+# ---- Pohon ----
+
+ekspor fungsi pohon(a: Aplikasi, j: pr.Objek, x: bulat, y: bulat, l: bulat, t: bulat): pr.Objek!GalatGui
+    kembalikan jadi(ph.pohon(a.keadaan, bulat(j), x, y, l, t))
+selesai
+
+# Anak terakhir pohon atau simpul; teks di atas 1023 bait gagal.
+ekspor fungsi simpul(a: Aplikasi, induk: pr.Objek, isi: teks): pr.Objek!GalatGui
+    kembalikan jadi(ph.simpul(a.keadaan, bulat(induk), isi))
+selesai
+
+# Tombol buka tampil walau anak belum dimuat; membukanya mengirim `Dibuka`.
+ekspor fungsi simpul_beranak(a: Aplikasi, s: pr.Objek, beranak: boolan)
+    ph.simpul_beranak(a.keadaan, bulat(s), beranak)
+selesai
+
+ekspor fungsi simpul_buka(a: Aplikasi, s: pr.Objek, buka: boolan): boolan
+    kembalikan ph.simpul_buka(a.keadaan, bulat(s), buka)
+selesai
+
+ekspor fungsi simpul_terbuka(a: Aplikasi, s: pr.Objek): boolan
+    kembalikan ph.simpul_terbuka(a.keadaan, bulat(s))
+selesai
+
+ekspor fungsi simpul_pilih(a: Aplikasi, s: pr.Objek)
+    ph.simpul_pilih(a.keadaan, bulat(s))
+selesai
+
+# `Objek(0)` bila tidak ada pilihan.
+ekspor fungsi pohon_terpilih(a: Aplikasi, p: pr.Objek): pr.Objek
+    kembalikan pr.Objek(ph.pohon_terpilih(a.keadaan, bulat(p)))
+selesai
+
+fungsi simpul_saja(a: Aplikasi, o: pr.Objek): boolan
+    kembalikan d.bergolongan(a.keadaan, bulat(o), d.gol_simpul)
+selesai
+
 # ---- Nilai ----
 
 ekspor fungsi teks_atur(a: Aplikasi, o: pr.Objek, isi: teks): boolan
+    jika simpul_saja(a, o) maka
+        kembalikan ph.teks_atur(a.keadaan, bulat(o), isi)
+    selesai
     kembalikan kt.teks_atur(a.keadaan, bulat(o), isi)
 selesai
 
 # Hasil milik pemanggil.
 ekspor fungsi teks_ambil(a: Aplikasi, o: pr.Objek): tk.TeksMilik
+    jika simpul_saja(a, o) maka
+        kembalikan ph.teks_ambil(a.keadaan, bulat(o))
+    selesai
     kembalikan kt.teks_ambil(a.keadaan, bulat(o))
 selesai
 
@@ -380,6 +426,8 @@ selesai
 ekspor fungsi butir_kosongkan(a: Aplikasi, o: pr.Objek)
     jika tab_saja(a, o) maka
         tb.butir_kosongkan(a.keadaan, bulat(o))
+    lainnya jika d.bergolongan(a.keadaan, bulat(o), d.gol_pohon + d.gol_simpul) maka
+        ph.kosongkan(a.keadaan, bulat(o))
     lainnya
         kt.butir_kosongkan(a.keadaan, bulat(o))
     selesai

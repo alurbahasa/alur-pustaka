@@ -24,6 +24,8 @@ ekspor tetap gol_tab = 1024
 ekspor tetap gol_pembagi = 2048
 ekspor tetap gol_editor = 4096
 ekspor tetap gol_tombol = 8192
+ekspor tetap gol_pohon = 16384
+ekspor tetap gol_simpul = 32768
 
 ekspor jenis JenisObjek
     Jendela
@@ -44,6 +46,8 @@ ekspor jenis JenisObjek
     TabDokumen
     Pembagi
     Editor
+    Pohon
+    Simpul
 selesai
 
 ekspor rekaman Slot
@@ -130,7 +134,7 @@ selesai
 ekspor fungsi handle_dari(k: *Keadaan, natif: bulat, menu: boolan): bulat
     untuk i dalam 0 .. df.panjang(k.slot) lakukan
         var s = df.ambil(k.slot, i)
-        jika s.terisi dan s.natif == natif dan (golongan(s.jenis_objek) bit_dan gol_butir_menu != 0) == menu maka
+        jika s.terisi dan s.natif == natif dan golongan(s.jenis_objek) bit_dan gol_simpul == 0 dan (golongan(s.jenis_objek) bit_dan gol_butir_menu != 0) == menu maka
             kembalikan s.generasi geser_kiri geser_generasi bit_atau i
         selesai
     selesai
@@ -184,6 +188,10 @@ ekspor fungsi golongan(j: JenisObjek): bulat
             kembalikan gol_pembagi
         kasus JenisObjek.Editor maka
             kembalikan berteks + gol_area + gol_editor
+        kasus JenisObjek.Pohon maka
+            kembalikan gol_pohon
+        kasus JenisObjek.Simpul maka
+            kembalikan gol_simpul
     selesai
 selesai
 
@@ -211,14 +219,18 @@ ekspor fungsi hapus(k: *Keadaan, handle: bulat)
         kasus opsi.Opsi.Ada(_) maka
             bebaskan_slot(k, handle bit_dan topeng_indeks)
     selesai
+    hapus_turunan(k, handle)
+    buang_peristiwa(k, handle)
+    pn.buang(&k.pintasan, handle)
+selesai
+
+ekspor fungsi hapus_turunan(k: *Keadaan, handle: bulat)
     untuk i dalam 0 .. df.panjang(k.slot) lakukan
         var s = df.ambil(k.slot, i)
         jika s.terisi dan s.induk == handle maka
             hapus(k, s.generasi geser_kiri geser_generasi bit_atau i)
         selesai
     selesai
-    buang_peristiwa(k, handle)
-    pn.buang(&k.pintasan, handle)
 selesai
 
 # Slot yang generasinya habis tidak dipakai ulang.

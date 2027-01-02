@@ -451,7 +451,8 @@ ekspor fungsi siapkan_bar(): boolan
     tidak_aman
         var u = irisan(icc, 2)
         u[0] = 8
-        u[1] = 12
+        # ICC_TREEVIEW_CLASSES = 2, ICC_BAR_CLASSES = 4, ICC_TAB_CLASSES = 8.
+        u[1] = 14
         siap = InitCommonControlsEx(icc) != 0
     selesai
     bebaskan(icc, 2)

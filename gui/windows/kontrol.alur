@@ -257,7 +257,7 @@ selesai
 
 # Kontrol saja: bukan jendela, menu, pewaktu, atau papan status.
 fungsi slot_kontrol(k: *d.Keadaan, h: bulat): d.Slot
-    var s = slot(k, h, d.berteks + d.berkeadaan + d.berbutir + d.gol_pembagi)
+    var s = slot(k, h, d.berteks + d.berkeadaan + d.berbutir + d.gol_pembagi + d.gol_pohon)
     pastikan(s.induk != 0, "gui: handle bukan kontrol")
     kembalikan s
 selesai

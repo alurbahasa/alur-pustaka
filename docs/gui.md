@@ -40,6 +40,21 @@ Tombol tersebut tidak lagi menekan tombol bawaan atau menutup jendela. Panah pad
 
 `gui.butir_menu(a, m, "&Buka\tCtrl+K Ctrl+O")` mengirim `MenuDipilih` sesudah kedua ketukan. Ketukan kedua boleh tanpa Ctrl atau Alt (`Ctrl+K O`). Sesudah ketukan pertama, Esc, tombol lain, atau klik tetikus membatalkan. Butir nonaktif tidak mengirim apa pun. Bila ketukan pertama juga pintasan tunggal, pintasan bertahap yang berlaku.
 
+## Kontrol pohon
+
+`gui.pohon(a, j, x, y, l, t)` membuat pohon. `gui.simpul(a, induk, isi)` menambah anak terakhir pada pohon atau simpul.
+
+| Keperluan | Fungsi |
+| --- | --- |
+| Buka, tutup, status | `simpul_buka`, `simpul_terbuka` |
+| Pilihan | `simpul_pilih`, `pohon_terpilih` |
+| Teks | `teks_atur`, `teks_ambil` |
+| Hapus | `hancurkan` (simpul dan turunannya), `butir_kosongkan` (pohon atau anak simpul) |
+
+Pilihan oleh pemakai mengirim `ButirBerubah`; Enter dan klik ganda mengirim `Diaktifkan`; keduanya bersumber pohon.
+
+Muat saat dibuka: panggil `simpul_beranak(a, s, benar)`. Saat dibuka dan belum beranak, `s` mengirim `Dibuka`; tambahkan anaknya lalu panggil `simpul_buka(a, s, benar)`.
+
 ## Tata, judul, font, kursor
 
 - `gui.tata(a, o, x, y, l, t)` mengatur posisi kontrol; panggil saat `UkuranBerubah`.
