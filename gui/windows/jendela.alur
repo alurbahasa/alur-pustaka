@@ -38,13 +38,8 @@ luar "user32.dll"
     fungsi GetAncestor(h: bulat, bendera: taktanda32): bulat
     fungsi GetDpiForSystem(): taktanda32
     fungsi GetDpiForWindow(h: bulat): taktanda32
-    fungsi IsWindowEnabled(h: bulat): bulat32
     fungsi SetTimer(h: bulat, id: bulat, ms: taktanda32, proc: bulat): bulat
     fungsi KillTimer(h: bulat, id: bulat): bulat32
-selesai
-
-luar "gdi32.dll"
-    fungsi SetBkColor(dc: bulat, c: taktanda32): taktanda32
 selesai
 
 # ---- Aplikasi ----
@@ -286,8 +281,8 @@ fungsi terapkan_dpi(h: bulat, dpi: bulat, saran: bulat)
             c = api.tetangga(c, api.berikut)
         selesai
         api.tata_tegak(h)
-        api.hapus_font(font_lama)
-        api.hapus_font(tetap_lama)
+        api.hapus_objek(font_lama)
+        api.hapus_objek(tetap_lama)
     selesai
 selesai
 
@@ -448,8 +443,8 @@ fungsi bersihkan(h: bulat)
             selesai
             bebaskan(penunjuk_ke<bulat>(penunjuk_dari_bulat(r.ikon_jalur)), api.ikon_maks)
         selesai
-        api.hapus_font(r.font)
-        api.hapus_font(r.font_tetap)
+        api.hapus_objek(r.font)
+        api.hapus_objek(r.font_tetap)
         jika r.akselerator != 0 maka
             api.hancurkan_akselerator(r.akselerator)
         selesai
@@ -478,8 +473,8 @@ luar fungsi prosedur(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
             selesai
             # WM_CTLCOLORSTATIC = 312: latar teks mengikuti COLOR_WINDOW (5).
         lainnya jika pesan == 312 maka
-            SetBkColor(w, taktanda32(api.warna_sistem(5)))
-            jika IsWindowEnabled(l) != 0 maka
+            api.warna_latar(w, api.warna_sistem(5))
+            jika api.diaktifkan_os(l) maka
                 api.warna_teks(w, api.warna_sistem(8))
             lainnya
                 api.warna_teks(w, api.warna_sistem(17))

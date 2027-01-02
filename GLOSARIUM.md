@@ -11,6 +11,7 @@
 | `Peristiwa` | kejadian dari jendela atau kontrol |
 | `pohon` | kontrol daftar bertingkat |
 | `simpul` | satu butir pada pohon |
+| `tema_atur` | memilih tema terang atau gelap sebuah jendela |
 | `bilah_tegak` | bilah tombol berikon di sisi kiri jendela |
 | `lebar` | teks UTF-16 untuk Windows |
 | `penyangga` | memori sementara berukuran tetap |

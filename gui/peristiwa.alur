@@ -18,6 +18,11 @@ ekspor jenis JenisPeristiwa
     PanahBawah
 selesai
 
+ekspor jenis Tema
+    Terang
+    Gelap
+selesai
+
 ekspor rekaman Peristiwa
     jenis_peristiwa: JenisPeristiwa
     sumber: Objek

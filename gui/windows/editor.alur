@@ -25,7 +25,6 @@ selesai
 luar "user32.dll"
     fungsi GetDC(h: bulat): bulat
     fungsi ReleaseDC(h: bulat, dc: bulat): bulat32
-    fungsi FillRect(dc: bulat, r: *api.Kotak, kuas: bulat): bulat32
     fungsi DrawTextW(dc: bulat, isi: *byte, n: bulat32, r: *api.Kotak, bendera: taktanda32): bulat32
     fungsi InvalidateRect(h: bulat, r: *api.Kotak, hapus: bulat32): bulat32
 selesai
@@ -535,7 +534,7 @@ fungsi gambar_nomor(h: bulat)
         var dc = GetDC(h)
         var kotak = api.Kotak(kiri: 0, atas: 0, kanan: bulat32(margin), bawah: klien.bawah)
         # COLOR_BTNFACE = 15, COLOR_GRAYTEXT = 17, TRANSPARENT = 1.
-        FillRect(dc, &kotak, api.kuas_sistem(15))
+        api.isi_kotak(dc, &kotak, api.kuas_sistem(15))
         # DC RichEdit tidak terpotong ke klien: batasi agar nomor tetap di margin.
         var simpanan = SaveDC(dc)
         IntersectClipRect(dc, 0, 0, bulat32(margin), klien.bawah)

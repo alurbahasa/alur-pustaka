@@ -8,6 +8,7 @@ impor windows.pohon sebagai ph
 impor windows.menu sebagai mn
 impor windows.pembagi sebagai pb
 impor windows.tab sebagai tb
+impor windows.tema sebagai tm
 impor windows.dialog sebagai dl
 impor windows.editor sebagai ed
 impor opsi
@@ -500,6 +501,18 @@ selesai
 ekspor fungsi bilah_tombol(a: Aplikasi, b: pr.Objek, butir: pr.Objek, isi: teks): boolan
     var izin_awal = mn.diizinkan(a.keadaan, bulat(butir))
     kembalikan bl.bilah_tombol(a.keadaan, bulat(b), bulat(butir), isi, izin_awal)
+selesai
+
+# `salah` bila gelap tidak didukung atau kontras tinggi aktif: jendela tetap terang.
+ekspor fungsi tema_atur(a: Aplikasi, j: pr.Objek, t: pr.Tema): boolan
+    var gelap = salah
+    cocokkan t
+        kasus pr.Tema.Gelap maka
+            gelap = benar
+        kasus pr.Tema.Terang maka
+            gelap = salah
+    selesai
+    kembalikan tm.tema_atur(a.keadaan, bulat(j), gelap)
 selesai
 
 ekspor fungsi bilah_tegak(a: Aplikasi, j: pr.Objek): pr.Objek!GalatGui

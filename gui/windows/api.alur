@@ -52,6 +52,8 @@ luar "user32.dll"
         bendera: taktanda32,
     ): bulat32
     fungsi GetParent(h: bulat): bulat
+    fungsi IsWindowEnabled(h: bulat): bulat32
+    fungsi FillRect(dc: bulat, r: *Kotak, kuas: bulat): bulat32
     fungsi CallWindowProcW(proc: bulat, h: bulat, m: taktanda32, w: bulat, l: bulat): bulat
     fungsi SetPropW(h: bulat, nama: *byte, nilai: bulat): bulat32
     fungsi GetPropW(h: bulat, nama: *byte): bulat
@@ -98,6 +100,7 @@ luar "gdi32.dll"
     fungsi CreateFontIndirectW(lf: *byte): bulat
     fungsi SetTextColor(dc: bulat, c: taktanda32): taktanda32
     fungsi DeleteObject(o: bulat): bulat32
+    fungsi SetBkColor(dc: bulat, c: taktanda32): taktanda32
 selesai
 
 # WNDCLASSEXW.
@@ -395,7 +398,7 @@ ekspor fungsi font(dpi: bulat, tetap_lebar: boolan): bulat
     kembalikan hasil
 selesai
 
-ekspor fungsi hapus_font(f: bulat)
+ekspor fungsi hapus_objek(f: bulat)
     jika f != 0 maka
         tidak_aman
             DeleteObject(f)
@@ -499,6 +502,31 @@ ekspor fungsi prop_lepas(h: bulat, nama: teks)
         RemovePropW(h, w.data)
     selesai
     lb.lepas(w)
+selesai
+
+ekspor fungsi diaktifkan_os(h: bulat): boolan
+    tidak_aman
+        kembalikan IsWindowEnabled(h) != 0
+    selesai
+selesai
+
+ekspor fungsi warna_latar(dc: bulat, warna: bulat)
+    tidak_aman
+        SetBkColor(dc, taktanda32(warna))
+    selesai
+selesai
+
+ekspor fungsi isi_kotak(dc: bulat, r: *Kotak, kuas: bulat)
+    tidak_aman
+        FillRect(dc, r, kuas)
+    selesai
+selesai
+
+ekspor fungsi isi_klien(h: bulat, dc: bulat, kuas: bulat)
+    var kotak = area_klien(h)
+    tidak_aman
+        isi_kotak(dc, &kotak, kuas)
+    selesai
 selesai
 
 # ---- Bilah ----

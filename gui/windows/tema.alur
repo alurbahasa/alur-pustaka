@@ -1,0 +1,192 @@
+# Tema per jendela lewat subkelas; hanya modul ini memuat `dwmapi` dan `uxtheme`.
+impor dasar sebagai d
+impor windows.api sebagai api
+impor windows.lebar sebagai lb
+
+tetap prop_proc = "AlurTemaProc"
+tetap prop_latar = "AlurTemaLatar"
+tetap prop_isian = "AlurTemaIsian"
+
+# Warna BGR.
+tetap warna_latar = 2105376
+tetap warna_isian = 2960685
+tetap warna_huruf = 16777215
+tetap warna_mati = 8421504
+
+luar "dwmapi.dll"
+    fungsi DwmSetWindowAttribute(h: bulat, atribut: taktanda32, nilai: *bulat32, n: taktanda32): bulat32
+selesai
+
+luar "uxtheme.dll"
+    fungsi SetWindowTheme(h: bulat, app: *byte, daftar: *byte): bulat32
+selesai
+
+luar "user32.dll"
+    fungsi SystemParametersInfoW(
+        aksi: taktanda32,
+        param: taktanda32,
+        isi: *taktanda32,
+        bendera: taktanda32,
+    ): bulat32
+    fungsi RedrawWindow(h: bulat, r: bulat, wilayah: bulat, bendera: taktanda32): bulat32
+selesai
+
+luar "gdi32.dll"
+    fungsi CreateSolidBrush(warna: taktanda32): bulat
+selesai
+
+fungsi kontras_tinggi(): boolan
+    var u = alokasi<taktanda32>(4)
+    var ada_kontras = salah
+    tidak_aman
+        var isian = irisan(u, 4)
+        isian[0] = 16
+        isian[1] = 0
+        # SPI_GETHIGHCONTRAST = 66, HCF_HIGHCONTRASTON = 1.
+        jika SystemParametersInfoW(66, 16, u, 0) != 0 maka
+            ada_kontras = bulat(isian[1]) bit_dan 1 != 0
+        selesai
+    selesai
+    bebaskan(u, 4)
+    kembalikan ada_kontras
+selesai
+
+# DWMWA_USE_IMMERSIVE_DARK_MODE = 20; `salah` bila Windows tidak mendukung.
+fungsi judul_gelap(h: bulat, gelap: boolan): boolan
+    var p = alokasi<bulat32>(1)
+    var ok = salah
+    tidak_aman
+        var isian = irisan(p, 1)
+        isian[0] = 0
+        jika gelap maka
+            isian[0] = 1
+        selesai
+        ok = DwmSetWindowAttribute(h, 20, p, 4) == 0
+    selesai
+    bebaskan(p, 1)
+    kembalikan ok
+selesai
+
+# Kotak centang, radio, dan grup bertema mengabaikan warna huruf: gaya klasik saat gelap.
+fungsi terapkan_anak(h: bulat, gelap: boolan)
+    # WM_GETDLGCODE = 135: DLGC_BUTTON = 8192, DLGC_STATIC = 256, tombol tekan = 48.
+    var kode = api.kirim(h, 135, 0, 0)
+    var centang = kode bit_dan 8192 != 0 dan kode bit_dan 48 == 0
+    jika tidak centang dan kode bit_dan 256 == 0 maka
+        kembalikan
+    selesai
+    var app = lb.dari_teks("")
+    var daftar = lb.dari_teks("")
+    tidak_aman
+        jika gelap maka
+            SetWindowTheme(h, app.data, daftar.data)
+        lainnya
+            var nihil_app: *byte = penunjuk_dari_bulat(0)
+            var nihil_daftar: *byte = penunjuk_dari_bulat(0)
+            SetWindowTheme(h, nihil_app, nihil_daftar)
+        selesai
+    selesai
+    lb.lepas(daftar)
+    lb.lepas(app)
+selesai
+
+fungsi terapkan(h: bulat, gelap: boolan)
+    var c = api.tetangga(h, api.anak)
+    selama c != 0 lakukan
+        terapkan_anak(c, gelap)
+        c = api.tetangga(c, api.berikut)
+    selesai
+    # RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_FRAME.
+    tidak_aman
+        RedrawWindow(h, 0, 0, 1157)
+    selesai
+selesai
+
+fungsi matikan(h: bulat)
+    var lama = api.prop(h, prop_proc)
+    jika lama == 0 maka
+        kembalikan
+    selesai
+    api.ganti_prosedur(h, lama)
+    api.hapus_objek(api.prop(h, prop_latar))
+    api.hapus_objek(api.prop(h, prop_isian))
+    api.prop_lepas(h, prop_proc)
+    api.prop_lepas(h, prop_latar)
+    api.prop_lepas(h, prop_isian)
+selesai
+
+fungsi padamkan(h: bulat)
+    matikan(h)
+    judul_gelap(h, salah)
+    terapkan(h, salah)
+selesai
+
+# `salah` bila gelap tidak didukung atau kontras tinggi aktif: jendela tetap terang.
+ekspor fungsi tema_atur(k: *d.Keadaan, j: bulat, gelap: boolan): boolan
+    var h = d.natif_jendela(k, j)
+    jika tidak gelap maka
+        padamkan(h)
+        kembalikan benar
+    selesai
+    jika kontras_tinggi() atau tidak judul_gelap(h, benar) maka
+        padamkan(h)
+        kembalikan salah
+    selesai
+    jika api.prop(h, prop_proc) == 0 maka
+        tidak_aman
+            api.prop_pasang(h, prop_latar, CreateSolidBrush(taktanda32(warna_latar)))
+            api.prop_pasang(h, prop_isian, CreateSolidBrush(taktanda32(warna_isian)))
+            api.prop_pasang(
+                h,
+                prop_proc,
+                api.ganti_prosedur(h, bulat_dari_penunjuk(alamat_sistem(prosedur))),
+            )
+        selesai
+    selesai
+    terapkan(h, benar)
+    kembalikan benar
+selesai
+
+fungsi warnai(h: bulat, dc: bulat, anak: bulat, latar: bulat, prop_kuas: teks): bulat
+    jika api.diaktifkan_os(anak) maka
+        api.warna_teks(dc, warna_huruf)
+    lainnya
+        api.warna_teks(dc, warna_mati)
+    selesai
+    api.warna_latar(dc, latar)
+    kembalikan api.prop(h, prop_kuas)
+selesai
+
+luar fungsi prosedur(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
+    var pesan = bulat(m)
+    var lama = api.prop(h, prop_proc)
+    tidak_aman
+        # WM_CTLCOLOREDIT = 307, WM_CTLCOLORLISTBOX = 308.
+        jika pesan == 307 atau pesan == 308 maka
+            kembalikan warnai(h, w, l, warna_isian, prop_isian)
+        selesai
+        # WM_CTLCOLORBTN = 309, WM_CTLCOLORSTATIC = 312.
+        jika pesan == 309 atau pesan == 312 maka
+            kembalikan warnai(h, w, l, warna_latar, prop_latar)
+        selesai
+        # WM_ERASEBKGND = 20.
+        jika pesan == 20 maka
+            api.isi_klien(h, w, api.prop(h, prop_latar))
+            kembalikan 1
+        selesai
+        # WM_NCDESTROY = 130.
+        jika pesan == 130 maka
+            matikan(h)
+        selesai
+        var hasil = api.panggil_prosedur(lama, h, pesan, w, l)
+        # WM_PARENTNOTIFY = 528, WM_CREATE = 1: kontrol baru ikut bertema.
+        jika pesan == 528 dan w bit_dan 65535 == 1 maka
+            terapkan_anak(l, benar)
+        selesai
+        # WM_SYSCOLORCHANGE = 21, WM_SETTINGCHANGE = 26.
+        jika (pesan == 21 atau pesan == 26) dan kontras_tinggi() maka
+            padamkan(h)
+        selesai
+        kembalikan hasil
+    selesai
+selesai
