@@ -1,15 +1,15 @@
 # Alur 0.1.0-rc.6 (EKA)
-# cpu AMD EPYC 7763 64-Core Processor
+# cpu Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
 program	metrik	nilai
-halo	kompilasi	221818
-halo	jalan	6494
-halo	memori	4853760
+halo	kompilasi	201180
+halo	jalan	6813
+halo	memori	4829184
 halo	ukuran	25600
-kontrol	kompilasi	273211
-kontrol	jalan	843100
-kontrol	memori	8110080
+kontrol	kompilasi	241564
+kontrol	jalan	750021
+kontrol	memori	8093696
 kontrol	ukuran	41984
-peristiwa	kompilasi	267387
-peristiwa	jalan	96129
-peristiwa	memori	12595200
+peristiwa	kompilasi	241135
+peristiwa	jalan	78352
+peristiwa	memori	12591104
 peristiwa	ukuran	41984
